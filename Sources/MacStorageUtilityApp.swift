@@ -39,9 +39,11 @@ class StatusBarController: NSObject {
         self.popover.hasShadow = true
         self.popover.isMovable = false
         self.popover.isReleasedWhenClosed = false
+        // Match native system chrome (pickers, toggles, menus) to the selected theme
+        self.popover.appearance = NSAppearance(named: viewModel.appTheme == .whiteDotted ? .aqua : .darkAqua)
         
         // Embed the SwiftUI view inside the NSPanel
-        let contentView = NSHostingView(rootView: DropdownView(viewModel: viewModel))
+        let contentView = NSHostingView(rootView: RootView(viewModel: viewModel))
         self.popover.contentView = contentView
         
         super.init()
@@ -90,6 +92,14 @@ class StatusBarController: NSObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.updateMenuBarIcon()
+            }
+            .store(in: &cancellables)
+
+        // Keep panel chrome in sync when the user switches theme in Settings
+        viewModel.$appTheme
+            .receive(on: RunLoop.main)
+            .sink { [weak self] theme in
+                self?.popover.appearance = NSAppearance(named: theme == .whiteDotted ? .aqua : .darkAqua)
             }
             .store(in: &cancellables)
     }
@@ -262,6 +272,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     var viewModel = StorageViewModel()
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        DS.registerFonts()
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, error in

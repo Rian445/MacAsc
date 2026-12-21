@@ -50,6 +50,7 @@ class StorageViewModel: ObservableObject {
     @Published var favoriteModels: [String] = []
     @Published var selectedLogo: String = "walter"
     @Published var selectedRecordLogo: String = "phoenix"
+    @Published var appTheme: AppTheme = .whiteDotted
     
     // Antigravity Usage Quotas
     @Published var agyUsageGroups: [AgyUsageGroup] = []
@@ -122,6 +123,9 @@ class StorageViewModel: ObservableObject {
     
     /// Loads the Tweak settings for enabling/disabling dashboard tabs, custom tab ordering, and sort preferences
     private func loadTweakSettings() {
+        let savedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "SelectedAppTheme") ?? "") ?? .whiteDotted
+        self.appTheme = savedTheme
+        DS.currentTheme = savedTheme
         self.enableDiskInsight = UserDefaults.standard.object(forKey: "TweakDiskInsight") as? Bool ?? true
         self.enableCustomCommands = UserDefaults.standard.object(forKey: "TweakCustomCommands") as? Bool ?? true
         self.enableQuickNotes = UserDefaults.standard.object(forKey: "TweakQuickNote") as? Bool ?? true
@@ -1057,6 +1061,13 @@ class StorageViewModel: ObservableObject {
     func setTweak(_ key: String, value: Bool) {
         UserDefaults.standard.set(value, forKey: key)
         loadTweakSettings()
+    }
+    
+    /// Switches the app-wide UI theme and persists the choice
+    func setAppTheme(_ theme: AppTheme) {
+        DS.currentTheme = theme
+        appTheme = theme
+        UserDefaults.standard.set(theme.rawValue, forKey: "SelectedAppTheme")
     }
     
     // MARK: - Intent Methods
@@ -2777,6 +2788,7 @@ class StorageViewModel: ObservableObject {
         "ScreenRecordQuality",
         "SelectedLogo",
         "SelectedRecordLogo",
+        "SelectedAppTheme",
         "SavedTimeEvents",
         "TimeEventFolderOrder",
         "TweakTimeTracker"

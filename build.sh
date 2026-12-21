@@ -35,6 +35,12 @@ cp Resources/icons8-phoenix-30.apng.apng "${RESOURCES_DIR}/" 2>/dev/null || true
 cp Resources/icons8-recording-50.apng.apng "${RESOURCES_DIR}/" 2>/dev/null || true
 cp Resources/icons8-fire-40.apng.apng "${RESOURCES_DIR}/" 2>/dev/null || true
 
+# Copy bundled UI fonts (Silkscreen pixel display + JetBrains Mono body)
+if [ -d "Resources/Fonts" ]; then
+    mkdir -p "${RESOURCES_DIR}/Fonts"
+    cp Resources/Fonts/*.ttf "${RESOURCES_DIR}/Fonts/" 2>/dev/null || true
+fi
+
 # Compile custom application icon if app_icon.png exists
 if [ -f "app_icon.png" ]; then
     echo "Converting app_icon.png into native macOS AppIcon.icns..."
@@ -65,8 +71,11 @@ fi
 
 
 
-# Find Swift compiler and SDK path
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Library/Developer/CommandLineTools}"
+# Find Swift compiler and SDK path (prefer the active Xcode toolchain; CommandLineTools lacks SwiftUI macro plugins)
+if [ -z "${DEVELOPER_DIR}" ]; then
+    DEVELOPER_DIR="$(xcode-select -p 2>/dev/null || echo /Library/Developer/CommandLineTools)"
+fi
+export DEVELOPER_DIR
 SDK_PATH=$(xcrun --show-sdk-path --sdk macosx)
 echo "Using macOS SDK at: ${SDK_PATH}"
 
