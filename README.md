@@ -44,7 +44,7 @@ Mac ASC combines system storage management, custom shell automation, instant not
 - **Nested Folder Subtrees**: Organize shell scripts using forward-slash folder paths (e.g. `DevOps/Docker`).
 - **Visual Terminal Mode**: Opens scripts in a dedicated macOS `Terminal.app` window.
 - **🔇 Silent Background Mode**: Toggle *"Run in Silent Mode"* to run scripts headlessly in the background via native Swift `Process()` with **zero Terminal popups**.
-- **Live Stop Control**: Real-time running indicators (`stop.circle.fill`) and single-click Stop buttons for both Terminal and Silent background scripts.
+- **Live Stop Control**: Running commands are highlighted in the list, with one-click Stop buttons for both Terminal and Silent background scripts.
 - 📖 *Want to learn more? Read the complete [Custom Commands User Manual](docs/CUSTOM_COMMANDS.md).*
 
 ### 📝 3. Quick Notes & Read-Only Virtualization
@@ -53,19 +53,19 @@ Mac ASC combines system storage management, custom shell automation, instant not
 - 📖 *Want to learn more? Read the complete [Quick Notes User Manual](docs/QUICK_NOTES.md).*
 
 ### 🎥 4. Native Screen Recorder & H.265 MOV Compression Engine
-- **Hardware-Accelerated HEVC (H.265) .mov Output**: Native screen capture powered by AVFoundation utilizing macOS dedicated hardware encoders for up to 50% smaller sizes at pristine visual quality saved in standard QuickTime `.mov` format for instant WhatsApp and web sharing compatibility.
-- **Interactive Crop Area Selector**: Choose capture mode (*Window* or *Full Screen*) to bring up an interactive, resizable neon-bordered crop selection overlay. Drag and resize to capture exactly what you need.
-- **Fine-Tuned Configuration**: Select resolution (Native, 1080p, 720p), frame rates (30 FPS or 60 FPS), microphone toggle, and video quality bitrates (Low, Medium, High, Ultra up to 12 Mbps).
+- **Hardware-Accelerated HEVC (H.265) .mov Output**: Native capture with Apple's ScreenCaptureKit and hardware encoder. Constant quality keeps text sharp while still screens take almost no space.
+- **Interactive Crop Area Selector**: Record the *Full Screen*, or choose *Selection* to bring up an interactive, resizable neon-bordered crop selection overlay. Drag and resize to capture exactly what you need.
+- **Fine-Tuned Configuration**: Select resolution (Native, 1080p, 720p), frame rates (30 FPS or 60 FPS), microphone toggle, and video quality (Low, Medium, Balanced, High, Ultra). Sound and picture stay in sync, also after pausing.
 - **Custom Active Menu Bar Animations**: Choose your active recording menu bar animation (**Phoenix**, **Record**, or **Fire**) in Settings with native template white and color modes.
 - **Pause/Resume & Auto-Hide Control**: Pause and resume recordings on-the-fly. The dropdown window auto-collapses during capture to stay out of your video frame and restores when paused or stopped.
-- **Recent Recordings & Quick Actions**: Lists recent `.mov` and `.mp4` clips inside the scrollable section, allowing you to play instantly in QuickTime or reveal in Finder.
+- **Recent Recordings & Quick Actions**: Lists recent `.mov` and `.mp4` clips inside the scrollable section, allowing you to play instantly in QuickTime, reveal in Finder, or compress a native recording to a small 1080p copy.
 - 📖 *Want to learn more? Read the complete [Screen Recorder User Manual](docs/SCREEN_RECORDER.md).*
 
 ### ⏳ 5. Time Tracker & Event Countdowns
 - **Future Countdowns & Past Milestones**: Create custom event timers (with title, target date & time picker).
 - **Auto-Phrased Readouts**:
-  - **Future Target**: `[Event Title] coming in X days Y hrs Z mins S secs` with a cyan `COMING IN` badge.
-  - **Past Target**: `[Event Title] passed for X yrs Y days Z mins S secs` with an orange `PASSED FOR` badge.
+  - **Future Target**: Time left, such as `5d 18h 53m 20s`, with a `Coming up` badge.
+  - **Past Target**: Time since the event, such as `2y 290d 5h`, with a `Passed` badge.
 - **Seamless Future ➔ Past Transition**: When a countdown passes its target date, it automatically transitions from `coming in` to `passed for` and counts up without stopping or freezing at zero.
 - **0% Idle CPU & RAM Guarantee**: The 1-second UI countdown ticker is strictly active **only** while the dropdown window is open and the Time Tracker tab is selected. Closing the window or switching tabs instantly destroys the timer.
 
@@ -145,6 +145,13 @@ Mac storage Utility/
 │   └── SETTINGS_AND_BACKUP.md       # Settings & JSON backup guide
 ├── Sources/
 │   ├── MacStorageUtilityApp.swift   # Status bar item & NSPanel window lifecycle
+│   ├── Components.swift             # Shared cards, buttons, badges & headings
+│   ├── CommandViews.swift           # Command row
+│   ├── DiskInsightPage.swift        # Disk Insight page
+│   ├── NotesPage.swift              # Quick Notes page
+│   ├── RecorderPage.swift           # Screen Recorder page
+│   ├── TimeTrackerPage.swift        # Time Tracker page
+│   ├── SettingsPage.swift           # Settings & About page
 │   ├── FolderTree.swift             # Shared folder logic for commands & notes
 │   ├── Shell.swift                  # Command-line tools & Terminal scripts
 │   ├── AntigravityQuota.swift       # Antigravity CLI detection & quota parsing
@@ -152,8 +159,11 @@ Mac storage Utility/
 │   ├── StorageViewModel.swift       # State coordinator, commands, notes & timers
 │   ├── SettingsBackup.swift         # JSON backup format & restore of older backups
 │   ├── StorageManager.swift         # Async directory size scanner & disk volume reader
-│   ├── DropdownView.swift           # Main SwiftUI view, tab switcher & settings UI
-│   ├── ScreenRecorder.swift         # Hardware-accelerated HEVC MOV capture session
+│   ├── DropdownView.swift           # Main window, tab switcher & Custom Commands page
+│   ├── ScreenRecorder.swift         # Screen & microphone capture
+│   ├── EncoderSpeed.swift           # Checks how fast this Mac can encode
+│   ├── RecordingCompressor.swift    # Small 1080p copies of recordings
+│   ├── RecordingWriter.swift        # HEVC encoding, sync & pausing
 │   ├── CropSelectionWindow.swift    # Interactive crop area selection window
 │   └── VisualEffectView.swift       # AppKit glassmorphism backdrop view
 ├── Casks/

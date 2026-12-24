@@ -38,7 +38,7 @@ Welcome to the **Quick Notes Manager** user guide for Mac ASC. This module offer
 
 ### Example 1: Creating a Quick Note
 1. Switch to the **Quick Note** tab (`⌘3`).
-2. Click **+ Add Note**.
+2. Click **New Note**.
 3. Enter note details:
    - **Title**: `API Credentials & Endpoints`
    - **Folder**: `Dev/Config`
@@ -49,7 +49,7 @@ Welcome to the **Quick Notes Manager** user guide for Mac ASC. This module offer
        "version": "v1.2.0"
      }
      ```
-4. Click **Add Note**.
+4. Click **Create**.
 
 ### Example 2: Reading & Copying a Note
 1. Click any note row in the note list.

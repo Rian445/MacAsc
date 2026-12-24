@@ -43,7 +43,7 @@ class StatusBarController: NSObject {
         self.popover.appearance = NSAppearance(named: viewModel.appTheme == .whiteDotted ? .aqua : .darkAqua)
         
         // Embed the SwiftUI view inside the NSPanel
-        let contentView = NSHostingView(rootView: RootView(viewModel: viewModel))
+        let contentView = NSHostingView(rootView: DropdownView(viewModel: viewModel))
         self.popover.contentView = contentView
         
         super.init()
@@ -88,7 +88,8 @@ class StatusBarController: NSObject {
         updateMenuBarIcon()
         
         // Listen to isRecording changes to dynamically update icon
-        viewModel.$isRecording
+        viewModel.$recordingPhase
+            .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 self?.updateMenuBarIcon()
@@ -100,6 +101,8 @@ class StatusBarController: NSObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] theme in
                 self?.popover.appearance = NSAppearance(named: theme == .whiteDotted ? .aqua : .darkAqua)
+                // The panel's corners differ between themes, so its shadow must be redrawn
+                DispatchQueue.main.async { self?.popover.invalidateShadow() }
             }
             .store(in: &cancellables)
     }
@@ -282,6 +285,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
             }
         }
         statusBarController = StatusBarController(viewModel: viewModel)
+    }
+    
+    /// Saves a running recording before quitting
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard viewModel.isRecording else { return .terminateNow }
+        Task {
+            await viewModel.finishScreenRecording()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
     
     func application(_ application: NSApplication, open urls: [URL]) {

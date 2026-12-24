@@ -37,21 +37,21 @@ Welcome to the **Settings & Backup System** user guide for Mac ASC. This module 
 
 ### Example 1: Hiding a Tab & Reordering Navigation
 1. Click the **Settings Gear Icon** (`⚙️`) in the header.
-2. Under **DASHBOARD TWEAKS & TAB CONFIGURATION**:
+2. Under **Tweak → Tabs**:
    - Toggle off any component you don't need (e.g. toggle off *Quick Note*).
    - Use the **Up/Down arrow buttons** next to a tab row to move *Time Tracker* to the top position.
 3. Close Settings. Notice your navigation tab bar now displays your custom ordered tabs!
 
 ### Example 2: Exporting a Settings Backup
-1. Open Settings -> scroll down to **BACKUP & RESTORE**.
-2. Click **Export Backup...**.
+1. Open Settings -> scroll down to **Backup**.
+2. Click **Export...**.
 3. Choose a destination folder on your Mac (e.g., `~/Documents/macasc_backup.json`).
 4. Click **Save**. All commands, notes, folder structures, shortcuts, and time events are encoded into a clean JSON file.
 
 ### Example 3: Restoring Backup on a New Mac
 1. Install Mac ASC on your new Mac.
-2. Open Settings -> scroll down to **BACKUP & RESTORE**.
-3. Click **Import Backup...**.
+2. Open Settings -> scroll down to **Backup**.
+3. Click **Import...**.
 4. Select your `macasc_backup.json` file.
 5. Mac ASC instantly restores all your custom commands, notes, folder structures, settings, and time events!
 

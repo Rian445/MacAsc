@@ -15,11 +15,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - **Chat with AI**: Removed the tab, its CLI integrations (`opencode`, `codex`, `agy` chat) and its settings. The Antigravity Quota card in Disk Insight stays.
 
 ### ⚡ Improved
+- **New design** on every page and in all three themes, with matching cards, buttons and headings.
+- **Custom Commands**: Run buttons, highlighted running commands and a clearer form.
+- **Screen Recorder**: Rebuilt on Apple's ScreenCaptureKit. Sharper picture at every quality level, and smaller files for typical screen content. A new Balanced level looks almost like High with smaller files.
+- **Compress recordings**: Make a small 1080p copy of a native recording from the Recent Recordings list.
+- **Settings**: Each tab's shortcut, order and visibility are now in one row.
 - **Disk scans** use a fraction of the memory, with identical results.
 - **Launch**: looking for the Antigravity CLI and stopping commands no longer block the window.
 - **Cleaner code**: Glass and the dotted themes share one UI, and commands and notes share one folder system.
 
 ### 🐛 Fixed
+- **Themes**: Switching between White Dots and Black Dots no longer leaves old colors on screen, and Settings stays open when you change theme.
+- **Quick Notes**: Search now also filters notes inside folders.
+- **Screen Recorder**: Sound and picture stay in sync, also after pausing. Missing permissions and other problems are now shown, selections work on any display, and quitting saves a running recording.
+- **Screen Recorder**: The Quality picker is no longer cut off in Glass.
 - **Folder sorting**: The first click on a folder's up or down arrow now always moves it.
 - **Pinned folders**: Adding or removing one during a scan is no longer undone.
 - **Backup & Restore**: On/off switches and recorder FPS now restore correctly, including from older backups. Settings already saved in the wrong format are repaired at launch.

@@ -54,13 +54,25 @@ class StorageViewModel: ObservableObject {
     @Published var screenRecordSavePath: String = "~/Desktop"
     @Published var screenRecordMicEnabled: Bool = false
     @Published var screenRecordFps: Int = 60
-    @Published var screenRecordQuality: String = "medium"
-    @Published var isRecording: Bool = false
+    @Published var screenRecordQuality: String = "balanced"
+    enum RecordingPhase {
+        case idle, starting, recording, saving
+    }
+    @Published var recordingPhase: RecordingPhase = .idle
+    @Published var recordingError: Error? = nil
+    /// Recent recordings that a 1080p copy can be made of
+    @Published var compressibleRecordings: Set<URL> = []
+    /// The recording being compressed, and how much of it is done
+    @Published var compression: (url: URL, progress: Double)? = nil
+    /// Whether the recorder page is on screen, where the area selection is also shown
+    var isRecorderVisible = false
+    var isRecording: Bool { recordingPhase == .recording || recordingPhase == .saving }
     @Published var isRecordingPaused: Bool = false
     @Published var recordingDuration: TimeInterval = 0
     @Published var recentRecordings: [URL] = []
     
     private let recorder = ScreenRecorder()
+    private var compressor: RecordingCompressor? = nil
     private var recordingTimer: AnyCancellable? = nil
     private var recordingStartTime: Date? = nil
     private var accumulatedDuration: TimeInterval = 0
@@ -952,7 +964,7 @@ class StorageViewModel: ObservableObject {
         self.screenRecordSavePath = UserDefaults.standard.string(forKey: "ScreenRecordSavePath") ?? "~/Desktop"
         self.screenRecordMicEnabled = UserDefaults.standard.bool(forKey: "ScreenRecordMicEnabled")
         self.screenRecordFps = UserDefaults.standard.object(forKey: "ScreenRecordFps") as? Int ?? 60
-        self.screenRecordQuality = UserDefaults.standard.string(forKey: "ScreenRecordQuality") ?? "medium"
+        self.screenRecordQuality = UserDefaults.standard.string(forKey: "ScreenRecordQuality") ?? "balanced"
         loadRecentRecordings()
     }
     
@@ -1341,86 +1353,76 @@ class StorageViewModel: ObservableObject {
     }
     
     func startScreenRecording() {
-        guard !isRecording else { return }
+        guard recordingPhase == .idle else { return }
+        recordingPhase = .starting
+        recordingError = nil
         
-        let path = (screenRecordSavePath as NSString).expandingTildeInPath
-        let folderURL = URL(fileURLWithPath: path)
-        
-        // Ensure destination folder exists
-        try? FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
-        
+        let folder = URL(fileURLWithPath: (screenRecordSavePath as NSString).expandingTildeInPath)
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd_HH.mm.ss"
-        let timestamp = formatter.string(from: Date())
-        let fileURL = folderURL.appendingPathComponent("recording_\(timestamp).mov")
+        let url = folder.appendingPathComponent("recording_\(formatter.string(from: Date())).mov")
         
-        var cropRect: CGRect? = nil
-        if screenRecordCaptureMode == "selected" {
-            cropRect = CropSelectionWindow.getCropRect()
-            CropSelectionWindow.hide()
-        }
-        
-        recorder.onStart = { [weak self] in
-            guard let self = self else { return }
-            self.isRecording = true
-            self.isRecordingPaused = false
-            self.recordingStartTime = Date()
-            self.recordingDuration = 0
-            self.accumulatedDuration = 0
-            
-            // Start duration timer
-            self.recordingTimer = Timer.publish(every: 1.0, on: .main, in: .common)
-                .autoconnect()
-                .sink { [weak self] _ in
-                    guard let self = self else { return }
-                    if !self.isRecordingPaused, let start = self.recordingStartTime {
-                        self.recordingDuration = self.accumulatedDuration + Date().timeIntervalSince(start)
-                    }
-                }
-            
-            // Close utility window immediately when recording starts
-            NotificationCenter.default.post(name: Notification.Name("ClosePopover"), object: nil)
-        }
-        
-        recorder.start(
-            destinationURL: fileURL,
+        let usesArea = screenRecordCaptureMode == "selected"
+        let options = RecordingOptions(
             resolution: screenRecordResolution,
-            captureMode: screenRecordCaptureMode,
-            micEnabled: screenRecordMicEnabled,
             fps: screenRecordFps,
             quality: screenRecordQuality,
-            cropRect: cropRect
-        ) { [weak self] outputURL, error in
-            guard let self = self else { return }
-            self.isRecording = false
-            self.isRecordingPaused = false
-            self.recordingTimer?.cancel()
-            self.recordingTimer = nil
-            self.recordingStartTime = nil
-            self.recordingDuration = 0
-            self.accumulatedDuration = 0
-            
-            if let err = error {
-                print("Recording failed: \(err.localizedDescription)")
+            usesMicrophone: screenRecordMicEnabled,
+            area: usesArea ? CropSelectionWindow.getCropRect() : nil
+        )
+        CropSelectionWindow.hide()
+        
+        // Recording needs the video encoder for itself
+        compressor?.isPaused = true
+        recorder.onFinish = { [weak self] _, error in self?.recordingDidFinish(error: error) }
+        Task {
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try await recorder.start(savingTo: url, options: options)
+            } catch {
+                recordingDidFinish(error: error)
+                return
             }
-            
-            self.loadRecentRecordings()
-            
-            // Show custom crop area window overlay again after recording completes
-            if self.screenRecordCaptureMode == "selected" {
-                CropSelectionWindow.show()
-            }
+            recordingPhase = .recording
+            startRecordingTimer()
+            // Get out of the way
+            NotificationCenter.default.post(name: Notification.Name("ClosePopover"), object: nil)
         }
     }
     
+    private func startRecordingTimer() {
+        recordingStartTime = Date()
+        recordingTimer = Timer.publish(every: 1.0, on: .main, in: .common)
+            .autoconnect()
+            .sink { [weak self] _ in self?.updateRecordingDuration() }
+    }
+    
+    private func recordingDidFinish(error: Error?) {
+        recordingPhase = .idle
+        isRecordingPaused = false
+        recordingTimer = nil
+        recordingStartTime = nil
+        recordingDuration = 0
+        accumulatedDuration = 0
+        recordingError = error
+        compressor?.isPaused = false
+        loadRecentRecordings()
+        if screenRecordCaptureMode == "selected" && isRecorderVisible {
+            CropSelectionWindow.show()
+        }
+    }
+    
+    private func updateRecordingDuration() {
+        recordingDuration = accumulatedDuration + (recordingStartTime.map { Date().timeIntervalSince($0) } ?? 0)
+    }
+    
     func pauseScreenRecording() {
-        guard isRecording && !isRecordingPaused else { return }
+        guard recordingPhase == .recording && !isRecordingPaused else { return }
         recorder.pause()
         isRecordingPaused = true
-        
-        if let start = recordingStartTime {
-            accumulatedDuration += Date().timeIntervalSince(start)
-        }
+        updateRecordingDuration()
+        accumulatedDuration = recordingDuration
         recordingStartTime = nil
         
         // Show utility window when recording is paused
@@ -1428,7 +1430,7 @@ class StorageViewModel: ObservableObject {
     }
     
     func resumeScreenRecording() {
-        guard isRecording && isRecordingPaused else { return }
+        guard recordingPhase == .recording && isRecordingPaused else { return }
         recorder.resume()
         isRecordingPaused = false
         recordingStartTime = Date()
@@ -1438,8 +1440,54 @@ class StorageViewModel: ObservableObject {
     }
     
     func stopScreenRecording() {
-        guard isRecording else { return }
-        recorder.stop()
+        Task { await finishScreenRecording() }
+    }
+    
+    /// Stops recording and returns once the file is saved
+    func finishScreenRecording() async {
+        if recordingPhase == .recording {
+            recordingPhase = .saving
+            await recorder.stop()
+        }
+        while recordingPhase == .saving {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+    
+    /// Makes a small 1080p copy of a recording in the background, next to the original
+    func compressRecording(_ url: URL) {
+        guard compressor == nil else { return }
+        let compressor = RecordingCompressor()
+        self.compressor = compressor
+        compression = (url, 0)
+        recordingError = nil
+        let onProgress: @Sendable (Double) -> Void = { [weak self] progress in
+            Task { @MainActor in self?.updateCompression(progress) }
+        }
+        
+        Task {
+            // Without this, macOS slows down apps that have no window
+            let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Compressing a recording")
+            do {
+                _ = try await compressor.compress(url, onProgress: onProgress)
+            } catch {
+                recordingError = error
+            }
+            ProcessInfo.processInfo.endActivity(activity)
+            self.compressor = nil
+            compression = nil
+            loadRecentRecordings()
+        }
+    }
+    
+    func cancelCompression() {
+        compressor?.cancel()
+    }
+    
+    private func updateCompression(_ progress: Double) {
+        // Every change redraws the window, so only follow whole percents
+        guard let current = compression, progress - current.progress >= 0.01 else { return }
+        compression = (current.url, progress)
     }
     
     func loadRecentRecordings() {
@@ -1465,7 +1513,13 @@ class StorageViewModel: ObservableObject {
                 return date1 > date2
             }
         
-        self.recentRecordings = Array(sortedVideos.prefix(5))
+        let recent = Array(sortedVideos.prefix(5))
+        self.recentRecordings = recent
+        Task {
+            var compressible = Set<URL>()
+            for url in recent where await RecordingCompressor.canCompress(url) { compressible.insert(url) }
+            if compressible != compressibleRecordings { compressibleRecordings = compressible }
+        }
     }
 }
 

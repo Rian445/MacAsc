@@ -16,5 +16,6 @@ Welcome to the **Time Tracker & Event Countdowns** user guide for Mac ASC. This 
    - Optimized $O(1)$ loop computation in `checkAndProcessRestartTimers` with infinite loop protection.
 
 3. **Streamlined UI Controls**:
-   - Quick Notes matching button layout: **`[Expand / Collapse]`** | **`[Edit / Done]`** | **`[+ Folder]`**.
-   - Clicking **`Edit`** activates folder sorting (🔼/🔽) and action controls on demand.
+   - Quick Notes matching button layout: **`[Expand / Collapse]`** | **`[Edit / Done]`** | **`[New Folder]`**.
+   - Clicking **`Edit`** shows the buttons for sorting folders and for closing, editing and deleting timers.
+   - Tabs filter the timers: **Active**, **Due soon** (within 3 days), **Passed** and **Closed**.

@@ -286,15 +286,6 @@ extension View {
         }
     }
 
-    @ViewBuilder
-    func dsMenuStyle() -> some View {
-        if DS.isGlass {
-            menuStyle(.button)
-        } else {
-            menuStyle(.borderlessButton)
-        }
-    }
-
     /// Backdrop, shape and system colors of the main panel.
     @ViewBuilder
     func dsPanel(theme: AppTheme) -> some View {
@@ -320,17 +311,7 @@ extension View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .dottedOutline(radius: 6, color: DS.ink)
             .tint(DS.ink)
-            .preferredColorScheme(theme.colorScheme)
+            .colorScheme(theme.colorScheme)
         }
-    }
-}
-
-/// Rebuilds the UI when switching between Glass and the dotted themes, whose layouts differ.
-struct RootView: View {
-    @ObservedObject var viewModel: StorageViewModel
-
-    var body: some View {
-        DropdownView(viewModel: viewModel)
-            .id(viewModel.appTheme == .glass)
     }
 }

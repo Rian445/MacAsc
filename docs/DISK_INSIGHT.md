@@ -61,7 +61,7 @@ Welcome to the **Disk Insight & Drive Storage** user guide for Mac ASC. This mod
 4. When done, click the **Eject** button (`eject.fill`) on the right side of the drive row. Mac ASC safely unmounts the disk cleanly.
 
 ### Example 3: Pinning a Project Folder (e.g. `~/Developer/MyProject`)
-1. In the **Pinned Folders** section, click the `+` button.
+1. In the **Pinned Folders** section, click **Pin Folder**.
 2. Select any folder from the native macOS file picker (e.g., your project directory or downloads folder).
 3. The folder will appear on your dashboard with its calculated size updated asynchronously in the background.
 4. Click the folder icon anytime to open it directly in Finder.

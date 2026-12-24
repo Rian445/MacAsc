@@ -1,6 +1,6 @@
 cask "macasc" do
   version "2.1.0"
-  sha256 "476efb985e85ec07affd3a8af85bd06e980d45bc68baff1ed68fdc806239bad3"
+  sha256 "66006e532640163b02c9cedbc0ec62b2a23d63c1eac112ed42a868577d8e09f4"
 
   url "https://github.com/Rian445/MacAsc/releases/download/v#{version}/Mac_ASC.dmg"
   name "Mac ASC"

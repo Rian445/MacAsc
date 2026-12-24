@@ -18,7 +18,7 @@ The Mac ASC native application binary (`Mac ASC.app`) contains zero telemetry, z
 The Screen Recorder module operates 100% locally with zero external network connectivity or cloud storage reliance:
 * **100% Local File Output**: Captured video (`.mov`) and voice audio are written directly to your designated folder (e.g., `~/Desktop` or a custom chosen path) using macOS system APIs in standard QuickTime `.mov` format.
 * **Microphone Access**: Microphone audio is captured strictly for live commentary recording and is mixed directly into the final video file in real-time. No raw audio data is stored, cached, or transmitted externally.
-* **Hardware-Accelerated HEVC (H.265) Compression**: Video and audio compression runs locally using macOS **AVFoundation** and native Apple hardware encoders (AVE) to optimize bitrates. No cloud processing or external servers are involved.
+* **Hardware-Accelerated HEVC (H.265) Compression**: Capture and compression run locally using macOS **ScreenCaptureKit**, **AVFoundation** and native Apple hardware encoders (AVE) to optimize bitrates. No cloud processing or external servers are involved.
 * **Transient Temp Data**: Any temporary files used by the OS during active encoding are automatically deleted and cleared by macOS when the recording completes or stops.
 * **Explicit Permission Model**: Screen Capture and Microphone access require explicit permission authorizations from you through macOS System Prompts (`NSScreenCaptureUsageDescription` and `NSMicrophoneUsageDescription`).
 

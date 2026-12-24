@@ -44,9 +44,9 @@ Welcome to the **Tab Shortcuts & Gestures** user guide for Mac ASC. This module 
 
 ### Example 1: Reassigning a Shortcut in Settings
 1. Open Mac ASC -> click the **Settings Gear Icon** (`⚙️`) in the header (or press `⌘,`).
-2. Scroll to the **TAB KEYBOARD SHORTCUTS** section.
-3. Click the shortcut badge for **Time Tracker** (`[ ⌘6 ]`).
-4. The badge will change to **"Press Key..."** (`⌨️`).
+2. Open **Tweak** and scroll to **Tabs**.
+3. Click the shortcut on the row for **Time Tracker** (`[ ⌘6 ]`).
+4. The badge will change to **"Press key"**.
 5. Press your desired key combination (e.g., press `Option + T` -> `⌥T`).
 6. The badge instantly updates to `⌥T` and saves to your preferences!
 
