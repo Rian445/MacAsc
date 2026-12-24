@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [2.1.0] - 2026-12-25
+
+### ✨ Added
+- **Themes**: Choose Glass, White Dots or Black Dots in Settings. White Dots is the default.
+
+### 🗑️ Removed
+- **Chat with AI**: Removed the tab, its CLI integrations (`opencode`, `codex`, `agy` chat) and its settings. The Antigravity Quota card in Disk Insight stays.
+
+### ⚡ Improved
+- **Disk scans** use a fraction of the memory, with identical results.
+- **Launch**: looking for the Antigravity CLI and stopping commands no longer block the window.
+- **Cleaner code**: Glass and the dotted themes share one UI, and commands and notes share one folder system.
+
+### 🐛 Fixed
+- **Folder sorting**: The first click on a folder's up or down arrow now always moves it.
+- **Pinned folders**: Adding or removing one during a scan is no longer undone.
+- **Backup & Restore**: On/off switches and recorder FPS now restore correctly, including from older backups. Settings already saved in the wrong format are repaired at launch.
+- **Older backups**: AI chat data is skipped, and time events saved before folders and timer types existed now load instead of being replaced by the examples.
+
+---
+
 ## [2.0.0] - 2026-09-22
 
 ### ✨ Added

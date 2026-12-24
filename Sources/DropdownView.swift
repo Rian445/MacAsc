@@ -15,7 +15,6 @@ struct DropdownView: View {
     
     @State private var commandToDelete: TerminalCommand? = nil
     @State private var showDeleteConfirmation = false
-    @State private var showAboutPopover = false
     
     @State private var editingCommand: TerminalCommand? = nil
     @State private var newCommandRunSilent: Bool = false
@@ -30,7 +29,6 @@ struct DropdownView: View {
     @State private var newNoteTitle = ""
     @State private var newNoteContent = ""
     @State private var newNoteFolder = ""
-    @State private var isNoteFormExpanded = false
     @State private var isCreatingFullNote = false
     @State private var isNoteEditingMode = false
     @State private var noteSearchQuery = ""
@@ -40,22 +38,9 @@ struct DropdownView: View {
     @State private var copiedNoteId: UUID? = nil
     @State private var collapsedNotesFolders: Set<String> = []
     
-    // AI Chat State
-    @State private var editingThread: ChatThread? = nil
-    @State private var newThreadTitleInput = ""
-    @State private var newThreadFolderInput = ""
-    @State private var showEditThreadDialog = false
-    @State private var isCreatingNewChatFolder = false
-    @State private var showRemoveAttachmentPopover = false
-    @State private var showAllModels = true
-    @State private var showAgyUsagePopover = false
-    
-    // AI Chat State
+    // Tab Paging State
     @State private var tabPageIndex: Int = 0
     @State private var isBackwardSlide: Bool = false
-    @State private var chatInputText = ""
-    @State private var isChatInputFocused: Bool = true
-    @State private var isDraggingFolderOver = false
     
     // Sort Mode State
     @State private var isCommandSortActive = false
@@ -67,7 +52,7 @@ struct DropdownView: View {
     
     // Folder Delete State
     @State private var folderToDelete: String? = nil
-    @State private var isDeletingCommandFolder: Bool = true
+    @State private var folderToDeleteSection: StorageViewModel.FolderSection = .commands
     @State private var showDeleteFolderDialog = false
     
     // Settings Navigation State
@@ -96,7 +81,7 @@ struct DropdownView: View {
             // Header
             headerView
             
-            DSDashedRule()
+            DSRule(glassOpacity: 0.3)
             
             if showSettings {
                 settingsView
@@ -126,12 +111,9 @@ struct DropdownView: View {
                                     .font(DS.mono(9, .bold))
                                     .foregroundColor(DS.ink)
                                     .padding(5)
-                                    .background(DS.paper)
-                                    .cornerRadius(4)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 4)
-                                            .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-                                    )
+                                    .background(DS.color(Color.white.opacity(0.08), DS.paper))
+                                    .cornerRadius(DS.size(6, 4))
+                                    .dottedOutline(radius: 4, color: DS.ink)
                             }
                             .buttonStyle(.plain)
                         }
@@ -186,23 +168,17 @@ struct DropdownView: View {
                                     .font(DS.mono(9, .bold))
                                     .foregroundColor(DS.ink)
                                     .padding(5)
-                                    .background(DS.paper)
-                                    .cornerRadius(4)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 4)
-                                            .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-                                    )
+                                    .background(DS.color(Color.white.opacity(0.08), DS.paper))
+                                    .cornerRadius(DS.size(6, 4))
+                                    .dottedOutline(radius: 4, color: DS.ink)
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     .padding(3)
-                    .background(DS.card)
-                    .cornerRadius(DS.radius)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: DS.radius)
-                            .strokeBorder(DS.border, lineWidth: DS.borderWidth)
-                    )
+                    .background(DS.color(Color.black.opacity(0.25), DS.card))
+                    .cornerRadius(DS.size(8, DS.radius))
+                    .dottedOutline(radius: DS.radius, color: DS.border)
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
                     .padding(.bottom, 6)
@@ -267,16 +243,6 @@ struct DropdownView: View {
                         .background(Color.black.opacity(0.001))
                         .contentShape(Rectangle())
                     }
-                } else if tabToRender == 3 {
-                    // Chat with AI View (opencode TUI wrapper)
-                    aiChatSection
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .frame(maxHeight: .infinity)
-                        .background(Color.black.opacity(0.001))
-                        .onAppear {
-                            viewModel.loadAvailableModels()
-                        }
                 } else if tabToRender == 4 {
                     // Screen Recorder View
                     ScrollView(.vertical, showsIndicators: false) {
@@ -312,13 +278,13 @@ struct DropdownView: View {
                         Spacer()
                         Image(systemName: "slider.horizontal.3")
                             .font(DS.mono(32))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         Text("All Tabs Hidden")
-                            .font(DS.mono(12, .medium))
+                            .font(DS.font(.subheadline, DS.mono(12, .medium)))
                             .fontWeight(.bold)
                         Text("Enable dashboard components in settings to view them.")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
                         Spacer()
@@ -327,31 +293,13 @@ struct DropdownView: View {
                 }
             }
             
-            DSDashedRule()
+            DSRule(glassOpacity: 0.3)
             
             // Footer
             footerView
         }
         .frame(width: 360, height: 490)
-        .background(
-            ZStack {
-                if viewModel.appTheme.usesGlassBackdrop {
-                    VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
-                    Color.black.opacity(0.45)
-                } else {
-                    DS.paper
-                    DotGridBackground(pitch: 10, dotSize: 1.0)
-                }
-            }
-            .ignoresSafeArea()
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-        )
-        .tint(DS.ink)
-        .preferredColorScheme(viewModel.appTheme.colorScheme)
+        .dsPanel(theme: viewModel.appTheme)
         .confirmationDialog(
             "Are you sure you want to delete this command?",
             isPresented: $showDeleteConfirmation,
@@ -388,21 +336,13 @@ struct DropdownView: View {
         ) {
             Button("Uncategorize Items", role: .none) {
                 if let folder = folderToDelete {
-                    if isDeletingCommandFolder {
-                        viewModel.deleteCommandFolder(folder, deleteContents: false)
-                    } else {
-                        viewModel.deleteNoteFolder(folder, deleteContents: false)
-                    }
+                    viewModel.deleteFolder(folder, deleteContents: false, in: folderToDeleteSection)
                 }
                 folderToDelete = nil
             }
             Button("Delete Folder & All Contents", role: .destructive) {
                 if let folder = folderToDelete {
-                    if isDeletingCommandFolder {
-                        viewModel.deleteCommandFolder(folder, deleteContents: true)
-                    } else {
-                        viewModel.deleteNoteFolder(folder, deleteContents: true)
-                    }
+                    viewModel.deleteFolder(folder, deleteContents: true, in: folderToDeleteSection)
                 }
                 folderToDelete = nil
             }
@@ -611,12 +551,11 @@ struct DropdownView: View {
     
     var activeTabs: [AppTab] {
         let allTabsMap: [Int: AppTab] = [
-            0: AppTab(id: 0, title: "Disk Insight", icon: "chart.pie.fill", accentColor: DS.ink),
-            1: AppTab(id: 1, title: "Custom Commands", icon: "terminal.fill", accentColor: DS.ink),
-            2: AppTab(id: 2, title: "Quick Note", icon: "note.text", accentColor: DS.ink),
-            3: AppTab(id: 3, title: "Chat with AI", icon: "cpu.fill", accentColor: DS.ink),
-            4: AppTab(id: 4, title: "Screen Recorder", icon: "record.circle", accentColor: DS.ink),
-            5: AppTab(id: 5, title: "Time Tracker", icon: "timer", accentColor: DS.ink)
+            0: AppTab(id: 0, title: "Disk Insight", icon: "chart.pie.fill", accentColor: DS.accent(.cyan)),
+            1: AppTab(id: 1, title: "Custom Commands", icon: "terminal.fill", accentColor: DS.accent(.blue)),
+            2: AppTab(id: 2, title: "Quick Note", icon: "note.text", accentColor: DS.accent(.yellow)),
+            4: AppTab(id: 4, title: "Screen Recorder", icon: "record.circle", accentColor: DS.accent(.red)),
+            5: AppTab(id: 5, title: "Time Tracker", icon: "timer", accentColor: DS.accent(.orange))
         ]
         
         var result: [AppTab] = []
@@ -625,7 +564,6 @@ struct DropdownView: View {
             if id == 0 && viewModel.enableDiskInsight { result.append(tab) }
             else if id == 1 && viewModel.enableCustomCommands { result.append(tab) }
             else if id == 2 && viewModel.enableQuickNotes { result.append(tab) }
-            else if id == 3 && viewModel.enableAiChat { result.append(tab) }
             else if id == 4 && viewModel.enableScreenRecorder { result.append(tab) }
             else if id == 5 && viewModel.enableTimeTracker { result.append(tab) }
         }
@@ -653,7 +591,7 @@ struct DropdownView: View {
             VStack(spacing: 12) {
                 HStack(spacing: 12) {
                     Circle()
-                        .fill(viewModel.isRecording ? DS.ink : DS.border)
+                        .fill(DS.color(viewModel.isRecording ? Color.red : Color.gray, viewModel.isRecording ? DS.ink : DS.border))
                         .frame(width: 8, height: 8)
                         .scaleEffect(viewModel.isRecording ? 1.2 : 1.0)
                         .animation(
@@ -665,14 +603,14 @@ struct DropdownView: View {
                     
                     Text(viewModel.isRecording ? "RECORDING ACTIVE" : "SCREEN RECORDER STANDBY")
                         .font(DS.mono(8, .bold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     
                     Spacer()
                     
                     if viewModel.isRecording {
                         Text(formatDuration(viewModel.recordingDuration))
-                            .font(DS.mono(11, .bold))
-                            .foregroundColor(DS.ink)
+                            .font(DS.font(.system(size: 11, weight: .bold, design: .monospaced), DS.mono(11, .bold)))
+                            .foregroundColor(DS.accent(.red))
                     }
                 }
                 
@@ -694,14 +632,14 @@ struct DropdownView: View {
                                 Text(viewModel.isRecordingPaused ? "Resume" : "Pause")
                                     .font(DS.mono(11, .bold))
                             }
-                            .foregroundColor(DS.onInk)
+                            .foregroundColor(DS.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
-                            .background(DS.ink)
-                            .cornerRadius(6)
+                            .background(DS.accent(Color.orange.opacity(0.85)))
+                            .cornerRadius(DS.radius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                                RoundedRectangle(cornerRadius: DS.radius)
+                                    .strokeBorder(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                             )
                         }
                         .buttonStyle(.plain)
@@ -718,14 +656,14 @@ struct DropdownView: View {
                                 Text("Stop")
                                     .font(DS.mono(11, .bold))
                             }
-                            .foregroundColor(DS.onInk)
+                            .foregroundColor(DS.onAccent)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
-                            .background(DS.ink)
-                            .cornerRadius(6)
+                            .background(DS.accent(Color.red.opacity(0.85)))
+                            .cornerRadius(DS.radius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                                RoundedRectangle(cornerRadius: DS.radius)
+                                    .strokeBorder(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                             )
                         }
                         .buttonStyle(.plain)
@@ -742,40 +680,40 @@ struct DropdownView: View {
                             Text("Start Recording")
                                 .font(DS.mono(11, .bold))
                         }
-                        .foregroundColor(DS.onInk)
+                        .foregroundColor(DS.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
-                        .background(DS.ink)
-                        .cornerRadius(6)
+                        .background(DS.accent(Color.blue.opacity(0.85)))
+                        .cornerRadius(DS.radius)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                            RoundedRectangle(cornerRadius: DS.radius)
+                                .strokeBorder(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                         )
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(10)
-            .background(DS.card)
-            .cornerRadius(6)
+            .background(DS.color(Color.white.opacity(0.04), DS.card))
+            .cornerRadius(DS.radius)
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                RoundedRectangle(cornerRadius: DS.radius)
+                    .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
             )
             
             // Preferences section
             VStack(alignment: .leading, spacing: 10) {
                 Text("RECORDING PREFERENCES")
                     .font(DS.mono(8, .bold))
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .padding(.top, 2)
                 
                 VStack(spacing: 8) {
                     // Resolution selector
                     HStack {
                         Label("Resolution", systemImage: "arrow.up.left.and.down.right.and.arrow.up.right.and.down.left")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
                         
                         Spacer()
                         
@@ -789,17 +727,17 @@ struct DropdownView: View {
                         }
                         .pickerStyle(.segmented)
                         .controlSize(.small)
-                        .font(DS.mono(10.5))
-                        .frame(width: 196)
+                        .font(DS.isGlass ? nil : DS.mono(10.5))
+                        .frame(width: DS.size(190, 196))
                     }
                     
-                    DSDashedRule()
+                    DSRule(glassOpacity: 0.08)
                     
                     // Capture area selector
                     HStack {
                         Label("Capture Area", systemImage: "rectangle.dashed.and.paperclip")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
                         
                         Spacer()
                         
@@ -812,17 +750,17 @@ struct DropdownView: View {
                         }
                         .pickerStyle(.segmented)
                         .controlSize(.small)
-                        .font(DS.mono(10.5))
-                        .frame(width: 196)
+                        .font(DS.isGlass ? nil : DS.mono(10.5))
+                        .frame(width: DS.size(190, 196))
                     }
                     
-                    DSDashedRule()
+                    DSRule(glassOpacity: 0.08)
                     
                     // Frame rate (FPS)
                     HStack {
                         Label("Frame Rate", systemImage: "clock.arrow.2.circlepath")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
                         
                         Spacer()
                         
@@ -835,17 +773,20 @@ struct DropdownView: View {
                         }
                         .pickerStyle(.segmented)
                         .controlSize(.small)
-                        .font(DS.mono(10.5))
-                        .frame(width: 196)
+                        .font(DS.isGlass ? nil : DS.mono(10.5))
+                        .frame(width: DS.size(190, 196))
                     }
                     
-                    DSDashedRule()
+                    DSRule(glassOpacity: 0.08)
                     
                     // Quality / Bitrate selector
-                    VStack(alignment: .leading, spacing: 6) {
+                    let qualityLayout = DS.isGlass ? AnyLayout(HStackLayout()) : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                    qualityLayout {
                         Label("Quality", systemImage: "slider.horizontal.3")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
+                        
+                        if DS.isGlass { Spacer() }
                         
                         Picker("", selection: Binding(
                             get: { viewModel.screenRecordQuality },
@@ -858,17 +799,18 @@ struct DropdownView: View {
                         }
                         .pickerStyle(.segmented)
                         .controlSize(.small)
-                        .font(DS.mono(10.5))
-                        .frame(maxWidth: .infinity)
+                        .font(DS.isGlass ? nil : DS.mono(10.5))
+                        .frame(width: DS.isGlass ? 190 : nil)
+                        .frame(maxWidth: DS.isGlass ? nil : .infinity)
                     }
                     
-                    DSDashedRule()
+                    DSRule(glassOpacity: 0.08)
                     
                     // Mic toggle
                     HStack {
                         Label("Microphone", systemImage: viewModel.screenRecordMicEnabled ? "mic.fill" : "mic.slash.fill")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
                         
                         Spacer()
                         
@@ -882,21 +824,21 @@ struct DropdownView: View {
                         .frame(width: 28, height: 16)
                     }
                     
-                    DSDashedRule()
+                    DSRule(glassOpacity: 0.08)
                     
                     // Save path
                     HStack(spacing: 8) {
                         Image(systemName: "folder.fill")
                             .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.yellow.opacity(0.85)))
                         
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Save Location")
                                 .font(DS.mono(9, .bold))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                             Text(viewModel.screenRecordSavePath)
                                 .font(DS.mono(10))
-                                .foregroundColor(DS.inkSecondary)
+                                .foregroundColor(DS.color(.white.opacity(0.75), DS.inkSecondary))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
@@ -911,11 +853,11 @@ struct DropdownView: View {
                                 .foregroundColor(DS.ink)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.08), DS.card))
                                 .cornerRadius(5)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 5)
-                                        .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                                        .strokeBorder(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -923,11 +865,11 @@ struct DropdownView: View {
                     .padding(.top, 2)
                 }
                 .padding(10)
-                .background(DS.card)
-                .cornerRadius(6)
+                .background(DS.color(Color.white.opacity(0.04), DS.card))
+                .cornerRadius(DS.radius)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                    RoundedRectangle(cornerRadius: DS.radius)
+                        .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                 )
             }
             
@@ -935,7 +877,7 @@ struct DropdownView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("RECENT RECORDINGS")
                     .font(DS.mono(8, .bold))
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .padding(.top, 4)
                 
                 if viewModel.recentRecordings.isEmpty {
@@ -944,27 +886,27 @@ struct DropdownView: View {
                         VStack(spacing: 6) {
                             Image(systemName: "video.slash")
                                 .font(DS.mono(14))
-                                .foregroundColor(DS.inkMuted.opacity(0.5))
+                                .foregroundColor(DS.color(.secondary.opacity(0.5), DS.inkMuted.opacity(0.5)))
                             Text("No recent screen recordings found")
                                 .font(DS.mono(9.5))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                         }
                         .padding(.vertical, 16)
                         Spacer()
                     }
-                    .background(DS.paper)
-                    .cornerRadius(6)
+                    .background(DS.color(Color.white.opacity(0.02), DS.paper))
+                    .cornerRadius(DS.radius)
                 } else {
                     VStack(spacing: 6) {
                         ForEach(viewModel.recentRecordings, id: \.self) { fileURL in
                             HStack(spacing: 8) {
                                 Image(systemName: "video.fill")
                                     .font(DS.mono(10))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.red.opacity(0.85)))
                                 
                                 Text(fileURL.lastPathComponent)
                                     .font(DS.mono(10.5))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.white.opacity(0.85)))
                                     .lineLimit(1)
                                     .truncationMode(.middle)
                                 
@@ -977,7 +919,7 @@ struct DropdownView: View {
                                         .font(DS.mono(8))
                                         .foregroundColor(DS.ink)
                                         .padding(5)
-                                        .background(DS.card)
+                                        .background(DS.color(Color.white.opacity(0.08), DS.card))
                                         .cornerRadius(4)
                                 }
                                 .buttonStyle(.plain)
@@ -989,14 +931,14 @@ struct DropdownView: View {
                                         .font(DS.mono(8))
                                         .foregroundColor(DS.ink)
                                         .padding(5)
-                                        .background(DS.card)
+                                        .background(DS.color(Color.white.opacity(0.08), DS.card))
                                         .cornerRadius(4)
                                 }
                                 .buttonStyle(.plain)
                             }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 6)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.02), DS.paper))
                             .cornerRadius(6)
                         }
                     }
@@ -1145,51 +1087,51 @@ struct DropdownView: View {
                 // Line 1: Full Event Title (Never cropped!)
                 Text(event.title)
                     .font(DS.mono(13, .bold))
-                    .foregroundColor(event.isClosed ? DS.inkMuted : DS.ink)
+                    .foregroundColor(DS.color(event.isClosed ? .secondary : .white, event.isClosed ? DS.inkMuted : DS.ink))
                     .lineLimit(1)
                 
                 // Line 2: Glowing Monospaced Live Ticker
                 Text(event.isClosed ? "Timer Off" : diff.timerText)
-                    .font(DS.pixel(15))
-                    .foregroundColor(event.isClosed ? DS.inkMuted : (diff.isFuture ? DS.ink : DS.inkSecondary))
+                    .font(DS.font(.system(size: 16, weight: .heavy, design: .monospaced), DS.pixel(15)))
+                    .foregroundColor(DS.color(event.isClosed ? .secondary : (diff.isFuture ? Color(red: 0.22, green: 0.74, blue: 0.98) : Color(red: 0.98, green: 0.57, blue: 0.24)), event.isClosed ? DS.inkMuted : (diff.isFuture ? DS.ink : DS.inkSecondary)))
                 
                 // Line 3: Sleek Single-Line Badges & Compact Target Details
                 HStack(spacing: 6) {
                     let isUnder24h = !event.isClosed && diff.isFuture && event.targetDate.timeIntervalSince(liveNow) <= 86400
                     Text(event.isClosed ? "CLOSED" : (isUnder24h ? "< 24H LEFT" : diff.badgeText))
                         .font(DS.mono(7.5, .bold))
-                        .foregroundColor(event.isClosed ? DS.inkMuted : DS.ink)
+                        .foregroundColor(DS.color(event.isClosed ? .gray : (isUnder24h ? Color(red: 1.0, green: 0.8, blue: 0.2) : (diff.isFuture ? Color(red: 0.22, green: 0.74, blue: 0.98) : Color(red: 0.98, green: 0.57, blue: 0.24))), event.isClosed ? DS.inkMuted : DS.ink))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(DS.paper)
+                        .background(DS.color((event.isClosed ? Color.gray : (isUnder24h ? Color.yellow : (diff.isFuture ? Color.cyan : Color.orange))).opacity(0.18), DS.paper))
                         .cornerRadius(4)
                     
                     if event.timerType == .restart {
-                        Text("↻ \(event.restartFrequency.rawValue)")
+                        Text(DS.isGlass ? "🔄 \(event.restartFrequency.rawValue)" : "↻ \(event.restartFrequency.rawValue)")
                             .font(DS.mono(7.5, .bold))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.purple))
                             .padding(.horizontal, 5)
                             .padding(.vertical, 2)
-                            .background(DS.paper)
+                            .background(DS.color(Color.purple.opacity(0.18), DS.paper))
                             .cornerRadius(4)
                     }
                     
                     if timeTrackerCategoryTab != "General" && !event.folder.isEmpty {
-                        Text("▸ \(event.folder)")
+                        Text(DS.isGlass ? "📁 \(event.folder)" : "▸ \(event.folder)")
                             .font(DS.mono(8.5))
-                            .foregroundColor(DS.inkMuted.opacity(0.85))
+                            .foregroundColor(DS.color(.secondary.opacity(0.85), DS.inkMuted.opacity(0.85)))
                             .lineLimit(1)
                     }
                     
                     Text("• \(event.targetDate.formatted(date: .numeric, time: .shortened))")
                         .font(DS.mono(8.5))
-                        .foregroundColor(DS.inkMuted.opacity(0.85))
+                        .foregroundColor(DS.color(.secondary.opacity(0.85), DS.inkMuted.opacity(0.85)))
                         .lineLimit(1)
                     
                     if event.restartCount > 0 {
-                        Text("• ↻ \(event.restartCount)x")
+                        Text(DS.isGlass ? "• 🔄 \(event.restartCount)x" : "• ↻ \(event.restartCount)x")
                             .font(DS.mono(8.5, .semibold))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.purple))
                             .lineLimit(1)
                     }
                 }
@@ -1207,7 +1149,7 @@ struct DropdownView: View {
                     }) {
                         Image(systemName: event.isClosed ? "arrow.triangle.2.circlepath" : "checkmark.circle")
                             .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(event.isClosed ? .green : .orange))
                     }
                     .buttonStyle(.plain)
                     .help(event.isClosed ? "Re-open Timer" : "Close Timer")
@@ -1222,8 +1164,8 @@ struct DropdownView: View {
                         isCreatingTimeEvent = false
                     }) {
                         Image(systemName: "pencil")
-                            .font(DS.mono(10.5))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.system(size: 11), DS.mono(10.5)))
+                            .foregroundColor(DS.muted)
                     }
                     .buttonStyle(.plain)
                     .help("Edit Event")
@@ -1233,7 +1175,7 @@ struct DropdownView: View {
                     }) {
                         Image(systemName: "trash")
                             .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.red.opacity(0.8)))
                     }
                     .buttonStyle(.plain)
                     .help("Delete Event")
@@ -1241,11 +1183,11 @@ struct DropdownView: View {
             }
         }
         .padding(11)
-        .background(highlightedTimeEventId == event.id ? DS.paper : DS.card)
-        .cornerRadius(6)
+        .background(DS.color(highlightedTimeEventId == event.id ? Color.cyan.opacity(0.12) : Color.white.opacity(0.04), highlightedTimeEventId == event.id ? DS.paper : DS.card))
+        .cornerRadius(DS.radius)
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(highlightedTimeEventId == event.id ? DS.ink : DS.border, lineWidth: highlightedTimeEventId == event.id ? 2 : DS.borderWidth)
+            RoundedRectangle(cornerRadius: DS.radius)
+                .strokeBorder(DS.color(highlightedTimeEventId == event.id ? Color.cyan : Color.white.opacity(0.08), highlightedTimeEventId == event.id ? DS.ink : DS.border), lineWidth: DS.size(highlightedTimeEventId == event.id ? 1.5 : 1, highlightedTimeEventId == event.id ? 2 : DS.borderWidth))
         )
     }
     
@@ -1256,7 +1198,7 @@ struct DropdownView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("TIME TRACKER & COUNTDOWNS")
                         .font(DS.mono(8.5, .bold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     
                     Text("\(viewModel.timeEvents.filter { !$0.isClosed }.count) Active Timers")
                         .font(DS.mono(13, .bold))
@@ -1282,14 +1224,14 @@ struct DropdownView: View {
                         Text(isCreatingTimeEvent ? "Cancel" : "New Event")
                             .font(DS.mono(11, .bold))
                     }
-                    .foregroundColor(DS.onInk)
+                    .foregroundColor(DS.onAccent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(DS.ink)
-                    .cornerRadius(6)
+                    .background(DS.accent(Color.blue.opacity(0.85)))
+                    .cornerRadius(DS.radius)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                        RoundedRectangle(cornerRadius: DS.radius)
+                            .strokeBorder(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                     )
                 }
                 .buttonStyle(.plain)
@@ -1317,64 +1259,64 @@ struct DropdownView: View {
                         }
                     }) {
                         HStack(spacing: 4) {
-                            Text(cat == "Closing Date" ? "Closing ≤3d" : cat)
-                                .font(DS.mono(9, isSelected ? .bold : .medium))
+                            Text(DS.isGlass ? cat == "Closing Date" ? "Closing (≤3d)" : cat : cat == "Closing Date" ? "Closing ≤3d" : cat)
+                                .font(DS.font(.system(size: 10, weight: isSelected ? .bold : .medium), DS.mono(9, isSelected ? .bold : .medium)))
                             if count > 0 {
                                 Text("\(count)")
-                                    .font(DS.mono(7.5, .bold))
-                                    .padding(.horizontal, 3)
+                                    .font(DS.font(.system(size: 8, weight: .bold), DS.mono(7.5, .bold)))
+                                    .padding(.horizontal, DS.size(4, 3))
                                     .padding(.vertical, 1)
-                                    .background(isSelected ? DS.onInk.opacity(0.25) : DS.inkMuted.opacity(0.2))
+                                    .background(DS.color(isSelected ? Color.white.opacity(0.2) : Color.white.opacity(0.08), isSelected ? DS.onInk.opacity(0.25) : DS.inkMuted.opacity(0.2)))
                                     .cornerRadius(5)
                             }
                         }
-                        .foregroundColor(isSelected ? DS.onInk : DS.inkMuted)
+                        .foregroundColor(DS.color(isSelected ? .white : .secondary, isSelected ? DS.onInk : DS.inkMuted))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
-                        .background(isSelected ? DS.ink : Color.clear)
+                        .background(DS.color(isSelected ? Color.blue.opacity(0.85) : Color.clear, isSelected ? DS.ink : Color.clear))
                         .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(3)
-            .background(DS.card)
-            .cornerRadius(6)
+            .background(DS.color(Color.white.opacity(0.04), DS.card))
+            .cornerRadius(DS.radius)
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                RoundedRectangle(cornerRadius: DS.radius)
+                    .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
             )
             
             // Notification Authorization Warning Banner (if disabled in macOS System Settings)
             if !viewModel.isNotificationAuthorized {
                 HStack(spacing: 8) {
                     Image(systemName: "bell.slash.fill")
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.orange))
                         .font(DS.mono(11))
                     Text("Deadline alerts disabled in macOS System Settings")
                         .font(DS.mono(10, .medium))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.white.opacity(0.85)))
                     Spacer()
                     Button(action: {
                         viewModel.openSystemNotificationSettings()
                     }) {
                         Text("Enable")
                             .font(DS.mono(9, .bold))
-                            .foregroundColor(DS.onInk)
+                            .foregroundColor(DS.color(.black, DS.onInk))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(DS.ink)
+                            .background(DS.accent(Color.orange))
                             .cornerRadius(4)
                     }
                     .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(DS.paper)
-                .cornerRadius(6)
+                .background(DS.color(Color.orange.opacity(0.12), DS.paper))
+                .cornerRadius(DS.radius)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                    RoundedRectangle(cornerRadius: DS.radius)
+                        .strokeBorder(DS.accent(Color.orange.opacity(0.35)), lineWidth: DS.borderWidth)
                 )
             }
             
@@ -1402,7 +1344,7 @@ struct DropdownView: View {
                             .foregroundColor(DS.ink)
                             .padding(.vertical, 4)
                             .padding(.horizontal, 7)
-                            .background(DS.card)
+                            .background(DS.color(Color.white.opacity(0.1), DS.card))
                             .cornerRadius(6)
                         }
                         .buttonStyle(.plain)
@@ -1419,15 +1361,12 @@ struct DropdownView: View {
                             Text(isTimeTrackerEditMode ? "Done" : "Edit")
                                 .font(DS.mono(9, .bold))
                         }
-                        .foregroundColor(isTimeTrackerEditMode ? DS.onInk : DS.ink)
+                        .foregroundColor(DS.color(.white, isTimeTrackerEditMode ? DS.onInk : DS.ink))
                         .padding(.vertical, 4)
                         .padding(.horizontal, 8)
-                        .background(isTimeTrackerEditMode ? DS.ink : DS.card)
-                        .cornerRadius(4)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(isTimeTrackerEditMode ? DS.ink : DS.border, lineWidth: DS.borderWidth)
-                        )
+                        .background(DS.color(isTimeTrackerEditMode ? Color.blue : Color.white.opacity(0.1), isTimeTrackerEditMode ? DS.ink : DS.card))
+                        .cornerRadius(DS.size(6, 4))
+                        .dottedOutline(radius: 4, color: isTimeTrackerEditMode ? DS.ink : DS.border)
                     }
                     .buttonStyle(.plain)
                     
@@ -1448,7 +1387,7 @@ struct DropdownView: View {
                         .foregroundColor(DS.ink)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(DS.card)
+                        .background(DS.color(Color.white.opacity(0.1), DS.card))
                         .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -1461,7 +1400,7 @@ struct DropdownView: View {
                             .textFieldStyle(.plain)
                             .font(DS.mono(11))
                             .padding(6)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.06), DS.paper))
                             .cornerRadius(6)
                         
                         Button("Add") {
@@ -1472,18 +1411,18 @@ struct DropdownView: View {
                             }
                         }
                         .font(DS.mono(11, .bold))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.blue))
                         .buttonStyle(.plain)
                         
                         Button("Cancel") {
                             isAddingTimeFolder = false
                         }
                         .font(DS.mono(11))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                         .buttonStyle(.plain)
                     }
                     .padding(8)
-                    .background(DS.paper)
+                    .background(DS.color(Color.white.opacity(0.03), DS.paper))
                     .cornerRadius(6)
                 }
             }
@@ -1493,18 +1432,18 @@ struct DropdownView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(editingTimeEventId != nil ? "EDIT EVENT TIMER" : "CREATE NEW TIME TARGET")
                         .font(DS.mono(9, .bold))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.orange))
                     
                     VStack(alignment: .leading, spacing: 4) {
                         Text("EVENT TITLE")
                             .font(DS.mono(8.5, .semibold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         
                         TextField("e.g. Daily Standup, Birthday, Launch", text: $timeEventTitleInput)
                             .textFieldStyle(.plain)
                             .font(DS.mono(12))
                             .padding(7)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.06), DS.paper))
                             .cornerRadius(6)
                     }
                     
@@ -1512,7 +1451,7 @@ struct DropdownView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("FOLDER")
                                 .font(DS.mono(8.5, .semibold))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                             
                             Picker("", selection: $timeEventFolderInput) {
                                 Text("(No Folder / Root)").tag("")
@@ -1527,7 +1466,7 @@ struct DropdownView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("MODE")
                                 .font(DS.mono(8.5, .semibold))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                             
                             Picker("", selection: $timeEventTimerTypeInput) {
                                 Text("Unlimited").tag(TimerType.unlimited)
@@ -1543,7 +1482,7 @@ struct DropdownView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("RESTART FREQUENCY")
                                 .font(DS.mono(8.5, .semibold))
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.orange))
                             
                             Picker("", selection: $timeEventFrequencyInput) {
                                 Text("Daily").tag(RestartFrequency.daily)
@@ -1560,20 +1499,20 @@ struct DropdownView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("DAILY TIME")
                                     .font(DS.mono(8.5, .semibold))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                                 
                                 DatePicker("", selection: $timeEventDateInput, displayedComponents: [.hourAndMinute])
                                     .datePickerStyle(.field)
                                     .labelsHidden()
                                     .padding(4)
-                                    .background(DS.paper)
+                                    .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                     .cornerRadius(6)
                             }
                         case .weekly:
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("WEEKLY DAY & TIME")
                                     .font(DS.mono(8.5, .semibold))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                                 
                                 HStack(spacing: 8) {
                                     Picker("", selection: timeEventWeeklyDayBinding) {
@@ -1592,7 +1531,7 @@ struct DropdownView: View {
                                         .datePickerStyle(.field)
                                         .labelsHidden()
                                         .padding(4)
-                                        .background(DS.paper)
+                                        .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                         .cornerRadius(6)
                                 }
                             }
@@ -1600,7 +1539,7 @@ struct DropdownView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("MONTHLY DAY & TIME")
                                     .font(DS.mono(8.5, .semibold))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                                 
                                 HStack(spacing: 8) {
                                     Picker("", selection: timeEventMonthlyDayBinding) {
@@ -1615,7 +1554,7 @@ struct DropdownView: View {
                                         .datePickerStyle(.field)
                                         .labelsHidden()
                                         .padding(4)
-                                        .background(DS.paper)
+                                        .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                         .cornerRadius(6)
                                 }
                             }
@@ -1623,13 +1562,13 @@ struct DropdownView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("YEARLY DATE & TIME")
                                     .font(DS.mono(8.5, .semibold))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                                 
                                 DatePicker("", selection: $timeEventDateInput, displayedComponents: [.date, .hourAndMinute])
                                     .datePickerStyle(.field)
                                     .labelsHidden()
                                     .padding(4)
-                                    .background(DS.paper)
+                                    .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                     .cornerRadius(6)
                             }
                         }
@@ -1637,13 +1576,13 @@ struct DropdownView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("TARGET DATE & TIME")
                                 .font(DS.mono(8.5, .semibold))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                             
                             DatePicker("", selection: $timeEventDateInput, displayedComponents: [.date, .hourAndMinute])
                                 .datePickerStyle(.field)
                                 .labelsHidden()
                                 .padding(4)
-                                .background(DS.paper)
+                                .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                 .cornerRadius(6)
                         }
                     }
@@ -1659,7 +1598,7 @@ struct DropdownView: View {
                         }
                         .buttonStyle(.plain)
                         .font(DS.mono(11))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                         
                         Button(action: {
                             if let editId = editingTimeEventId {
@@ -1689,25 +1628,25 @@ struct DropdownView: View {
                         }) {
                             Text(editingTimeEventId != nil ? "Save Changes" : "Create Timer")
                                 .font(DS.mono(11, .bold))
-                                .foregroundColor(DS.onInk)
+                                .foregroundColor(DS.onAccent)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
-                                .background(DS.ink)
-                                .cornerRadius(6)
+                                .background(DS.accent(Color.blue.opacity(0.85)))
+                                .cornerRadius(DS.radius)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
+                                    RoundedRectangle(cornerRadius: DS.radius)
+                                        .strokeBorder(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                                 )
                         }
                         .buttonStyle(.plain)
                     }
                 }
                 .padding(12)
-                .background(DS.card)
-                .cornerRadius(6)
+                .background(DS.color(Color.white.opacity(0.04), DS.card))
+                .cornerRadius(DS.radius)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                    RoundedRectangle(cornerRadius: DS.radius)
+                        .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                 )
             }
             
@@ -1720,18 +1659,18 @@ struct DropdownView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "timer")
                             .font(DS.mono(26))
-                            .foregroundColor(DS.inkMuted.opacity(0.5))
+                            .foregroundColor(DS.color(.secondary.opacity(0.5), DS.inkMuted.opacity(0.5)))
                         Text("No Timers Added Yet")
                             .font(DS.mono(12, .medium))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         Text("Click '+ New Event' or '+ New Folder' to get started.")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted.opacity(0.7))
+                            .foregroundColor(DS.color(.secondary.opacity(0.7), DS.inkMuted.opacity(0.7)))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 26)
-                    .background(DS.paper)
-                    .cornerRadius(6)
+                    .background(DS.color(Color.white.opacity(0.02), DS.paper))
+                    .cornerRadius(DS.radius)
                 } else {
                     VStack(spacing: 12) {
                         // Uncategorized / Root Timers
@@ -1740,7 +1679,7 @@ struct DropdownView: View {
                                 if !viewModel.timeEventFolderOrder.isEmpty {
                                     Text("UNCATEGORIZED")
                                         .font(DS.mono(8, .bold))
-                                        .foregroundColor(DS.inkMuted)
+                                        .foregroundColor(DS.muted)
                                         .padding(.leading, 2)
                                 }
                                 
@@ -1770,11 +1709,11 @@ struct DropdownView: View {
                                         HStack(spacing: 6) {
                                             Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
                                                 .font(DS.mono(10, .bold))
-                                                .foregroundColor(DS.inkMuted)
+                                                .foregroundColor(DS.muted)
                                             
                                             Image(systemName: "folder.fill")
                                                 .font(DS.mono(11))
-                                                .foregroundColor(DS.ink)
+                                                .foregroundColor(DS.accent(.orange))
                                             
                                             Text(folderName)
                                                 .font(DS.mono(12, .bold))
@@ -1782,10 +1721,10 @@ struct DropdownView: View {
                                             
                                             Text("\(folderEvents.count)")
                                                 .font(DS.mono(8.5, .bold))
-                                                .foregroundColor(DS.ink)
+                                                .foregroundColor(DS.accent(.orange))
                                                 .padding(.horizontal, 5)
                                                 .padding(.vertical, 1)
-                                                .background(DS.paper)
+                                                .background(DS.color(Color.orange.opacity(0.18), DS.paper))
                                                 .cornerRadius(5)
                                         }
                                     }
@@ -1800,7 +1739,7 @@ struct DropdownView: View {
                                             }) {
                                                 Image(systemName: "chevron.up")
                                                     .font(DS.mono(10))
-                                                    .foregroundColor(DS.inkMuted)
+                                                    .foregroundColor(DS.muted)
                                             }
                                             .buttonStyle(.plain)
                                             
@@ -1809,7 +1748,7 @@ struct DropdownView: View {
                                             }) {
                                                 Image(systemName: "chevron.down")
                                                     .font(DS.mono(10))
-                                                    .foregroundColor(DS.inkMuted)
+                                                    .foregroundColor(DS.muted)
                                             }
                                             .buttonStyle(.plain)
                                         }
@@ -1827,7 +1766,7 @@ struct DropdownView: View {
                                         }) {
                                             Image(systemName: "plus.circle")
                                                 .font(DS.mono(11))
-                                                .foregroundColor(DS.ink)
+                                                .foregroundColor(DS.accent(.orange))
                                         }
                                         .buttonStyle(.plain)
                                         .help("Add timer to this folder")
@@ -1837,7 +1776,7 @@ struct DropdownView: View {
                                         }) {
                                             Image(systemName: "trash")
                                                 .font(DS.mono(10))
-                                                .foregroundColor(DS.ink)
+                                                .foregroundColor(DS.accent(.red.opacity(0.7)))
                                         }
                                         .buttonStyle(.plain)
                                         .help("Delete Folder")
@@ -1845,7 +1784,7 @@ struct DropdownView: View {
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 6)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.04), DS.card))
                                 .cornerRadius(6)
                                 
                                 // Collapsible Content
@@ -1853,7 +1792,7 @@ struct DropdownView: View {
                                     if folderEvents.isEmpty {
                                         Text("No active timers in this folder.")
                                             .font(DS.mono(10))
-                                            .foregroundColor(DS.inkMuted.opacity(0.6))
+                                            .foregroundColor(DS.color(.secondary.opacity(0.6), DS.inkMuted.opacity(0.6)))
                                             .padding(.leading, 12)
                                             .padding(.vertical, 4)
                                     } else {
@@ -1875,18 +1814,18 @@ struct DropdownView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "timer")
                             .font(DS.mono(26))
-                            .foregroundColor(DS.inkMuted.opacity(0.5))
+                            .foregroundColor(DS.color(.secondary.opacity(0.5), DS.inkMuted.opacity(0.5)))
                         Text(timeTrackerCategoryTab == "Closed" ? "No Closed Events" : (timeTrackerCategoryTab == "Passed" ? "No Passed Events" : "No Closing Timers"))
                             .font(DS.mono(12, .medium))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         Text("Timers matching this view will appear here.")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted.opacity(0.7))
+                            .foregroundColor(DS.color(.secondary.opacity(0.7), DS.inkMuted.opacity(0.7)))
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 26)
-                    .background(DS.paper)
-                    .cornerRadius(6)
+                    .background(DS.color(Color.white.opacity(0.02), DS.paper))
+                    .cornerRadius(DS.radius)
                 } else {
                     VStack(spacing: 10) {
                         ForEach(filteredTimeEvents) { event in
@@ -1912,35 +1851,13 @@ struct DropdownView: View {
         }
     }
     
-    private func tweakToggleRow(title: String, icon: String, color: Color, isOn: Binding<Bool>) -> some View {
-        HStack {
-            Image(systemName: icon)
-                .foregroundColor(color)
-                .font(DS.mono(11))
-                .frame(width: 16)
-            
-            Text(title)
-                .font(DS.mono(11, .medium))
-                .foregroundColor(DS.ink)
-            
-            Spacer()
-            
-            Toggle("", isOn: isOn)
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .scaleEffect(0.7)
-                .frame(width: 28, height: 16)
-        }
-    }
-    
     private func tabInfoForId(_ id: Int) -> (title: String, icon: String, color: Color) {
         switch id {
-        case 0: return ("Disk Insight", "chart.pie.fill", DS.ink)
-        case 1: return ("Custom Commands", "terminal.fill", DS.ink)
-        case 2: return ("Quick Note", "note.text", DS.ink)
-        case 3: return ("Chat with AI", "cpu.fill", DS.ink)
-        case 4: return ("Screen Recorder", "record.circle", DS.ink)
-        case 5: return ("Time Tracker", "timer", DS.ink)
+        case 0: return ("Disk Insight", "chart.pie.fill", DS.accent(.cyan))
+        case 1: return ("Custom Commands", "terminal.fill", DS.accent(.blue))
+        case 2: return ("Quick Note", "note.text", DS.accent(.yellow))
+        case 4: return ("Screen Recorder", "record.circle", DS.accent(.red))
+        case 5: return ("Time Tracker", "timer", DS.accent(.orange))
         default: return ("Tab", "square.fill", .white)
         }
     }
@@ -1950,7 +1867,6 @@ struct DropdownView: View {
         case 0: return viewModel.enableDiskInsight
         case 1: return viewModel.enableCustomCommands
         case 2: return viewModel.enableQuickNotes
-        case 3: return viewModel.enableAiChat
         case 4: return viewModel.enableScreenRecorder
         case 5: return viewModel.enableTimeTracker
         default: return false
@@ -1965,8 +1881,6 @@ struct DropdownView: View {
             return Binding(get: { viewModel.enableCustomCommands }, set: { viewModel.setTweak("TweakCustomCommands", value: $0) })
         case 2:
             return Binding(get: { viewModel.enableQuickNotes }, set: { viewModel.setTweak("TweakQuickNote", value: $0) })
-        case 3:
-            return Binding(get: { viewModel.enableAiChat }, set: { viewModel.setTweak("TweakChatWithAi", value: $0) })
         case 4:
             return Binding(get: { viewModel.enableScreenRecorder }, set: { viewModel.setTweak("TweakScreenRecorder", value: $0) })
         case 5:
@@ -1987,7 +1901,7 @@ struct DropdownView: View {
             .padding(.top, 10)
             .padding(.bottom, 6)
             
-            DSDashedRule()
+            DSRule(glassOpacity: 0.15)
             
             if settingsActiveTab == 0 {
                 ScrollView(.vertical, showsIndicators: true) {
@@ -2002,12 +1916,12 @@ struct DropdownView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("MENU BAR LOGO CUSTOMIZATION")
                                 .font(DS.mono(8, .bold))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                             
                             VStack(alignment: .leading, spacing: 8) {
                                 Label("Menu Bar Icon", systemImage: "paintpalette.fill")
                                     .font(DS.mono(11, .semibold))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.white.opacity(0.85)))
                                 
                                 Picker("", selection: Binding(
                                     get: { viewModel.selectedLogo },
@@ -2023,18 +1937,18 @@ struct DropdownView: View {
                                 .frame(maxWidth: .infinity)
                             }
                             .padding(10)
-                            .background(DS.card)
-                            .cornerRadius(6)
+                            .background(DS.color(Color.white.opacity(0.04), DS.card))
+                            .cornerRadius(DS.radius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                                RoundedRectangle(cornerRadius: DS.radius)
+                                    .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                             )
                             
                             // Active Recording Logo Section
                             VStack(alignment: .leading, spacing: 8) {
                                 Label("Active Recording Icon", systemImage: "record.circle.fill")
                                     .font(DS.mono(11, .semibold))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.white.opacity(0.85)))
                                 
                                 Picker("", selection: Binding(
                                     get: { viewModel.selectedRecordLogo },
@@ -2049,11 +1963,11 @@ struct DropdownView: View {
                                 .frame(maxWidth: .infinity)
                             }
                             .padding(10)
-                            .background(DS.card)
-                            .cornerRadius(6)
+                            .background(DS.color(Color.white.opacity(0.04), DS.card))
+                            .cornerRadius(DS.radius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                                RoundedRectangle(cornerRadius: DS.radius)
+                                    .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                             )
                         }
                         
@@ -2061,12 +1975,12 @@ struct DropdownView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("THEME")
                                 .font(DS.mono(8, .bold))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                             
                             VStack(alignment: .leading, spacing: 8) {
                                 Label("App Theme", systemImage: "circle.lefthalf.filled")
                                     .font(DS.mono(11, .semibold))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.white.opacity(0.85)))
                                 
                                 Picker("", selection: Binding(
                                     get: { viewModel.appTheme },
@@ -2081,25 +1995,25 @@ struct DropdownView: View {
                                 .frame(maxWidth: .infinity)
                             }
                             .padding(10)
-                            .background(DS.card)
-                            .cornerRadius(6)
+                            .background(DS.color(Color.white.opacity(0.04), DS.card))
+                            .cornerRadius(DS.radius)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 6)
-                                    .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                                RoundedRectangle(cornerRadius: DS.radius)
+                                    .strokeBorder(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                             )
                         }
                         
-                        DSDashedRule()
+                        DSRule(glassOpacity: 0.12)
                             .padding(.vertical, 4)
                             
                         Text("TAB ORDER & DISPLAY TWEAKS")
                             .font(DS.mono(8, .bold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                             .padding(.top, 4)
                         
                         Text("Use ▲ and ▼ arrows to reorder navigation tabs, or toggle switches to show/hide them:")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                             .padding(.bottom, 4)
                         
                         VStack(spacing: 8) {
@@ -2107,7 +2021,7 @@ struct DropdownView: View {
                                 let tabInfo = tabInfoForId(tabId)
                                 HStack(spacing: 8) {
                                     Image(systemName: tabInfo.icon)
-                                        .foregroundColor(DS.ink)
+                                        .foregroundColor(DS.accent(tabInfo.color))
                                         .font(DS.mono(11))
                                         .frame(width: 18)
                                     
@@ -2126,9 +2040,9 @@ struct DropdownView: View {
                                         }) {
                                             Image(systemName: "chevron.up")
                                                 .font(DS.mono(9, .bold))
-                                                .foregroundColor(index > 0 ? DS.ink : DS.inkMuted.opacity(0.4))
+                                                .foregroundColor(DS.color(index > 0 ? .white : .secondary.opacity(0.3), index > 0 ? DS.ink : DS.inkMuted.opacity(0.4)))
                                                 .padding(4)
-                                                .background(index > 0 ? DS.card : DS.paper)
+                                                .background(DS.color(Color.white.opacity(index > 0 ? 0.08 : 0.02), index > 0 ? DS.card : DS.paper))
                                                 .cornerRadius(4)
                                         }
                                         .disabled(index == 0)
@@ -2141,9 +2055,9 @@ struct DropdownView: View {
                                         }) {
                                             Image(systemName: "chevron.down")
                                                 .font(DS.mono(9, .bold))
-                                                .foregroundColor(index < viewModel.tabOrder.count - 1 ? DS.ink : DS.inkMuted.opacity(0.4))
+                                                .foregroundColor(DS.color(index < viewModel.tabOrder.count - 1 ? .white : .secondary.opacity(0.3), index < viewModel.tabOrder.count - 1 ? DS.ink : DS.inkMuted.opacity(0.4)))
                                                 .padding(4)
-                                                .background(index < viewModel.tabOrder.count - 1 ? DS.card : DS.paper)
+                                                .background(DS.color(Color.white.opacity(index < viewModel.tabOrder.count - 1 ? 0.08 : 0.02), index < viewModel.tabOrder.count - 1 ? DS.card : DS.paper))
                                                 .cornerRadius(4)
                                         }
                                         .disabled(index == viewModel.tabOrder.count - 1)
@@ -2158,17 +2072,17 @@ struct DropdownView: View {
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 6)
-                                .background(DS.paper)
+                                .background(DS.color(tabInfo.color.opacity(0.08), DS.paper))
                                 .cornerRadius(6)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .strokeBorder(DS.border, lineWidth: DS.borderWidth)
+                                        .strokeBorder(DS.color(tabInfo.color.opacity(0.25), DS.border), lineWidth: DS.borderWidth)
                                 )
                             }
                         }
                         .padding(8)
-                        .background(DS.paper)
-                        .cornerRadius(6)
+                        .background(DS.color(Color.white.opacity(0.03), DS.paper))
+                        .cornerRadius(DS.radius)
                         
                         HStack {
                             Spacer()
@@ -2179,17 +2093,17 @@ struct DropdownView: View {
                             }) {
                                 Label("Reset Tab Order", systemImage: "arrow.counterclockwise")
                                     .font(DS.mono(9.5, .medium))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                             }
                             .buttonStyle(.plain)
                         }
                         
                         Text("Disabled features are hidden immediately from navigation tab bar.")
                             .font(DS.mono(9))
-                            .foregroundColor(DS.inkMuted.opacity(0.7))
+                            .foregroundColor(DS.color(.white.opacity(0.35), DS.inkMuted.opacity(0.7)))
                             .padding(.top, 6)
                         
-                        DSDashedRule()
+                        DSRule(glassOpacity: 0.12)
                             .padding(.vertical, 4)
                         
                         // Tab Keyboard Shortcuts Section
@@ -2197,7 +2111,7 @@ struct DropdownView: View {
                             HStack {
                                 Text("TAB KEYBOARD SHORTCUTS")
                                     .font(DS.mono(8, .bold))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                                 Spacer()
                                 Button(action: {
                                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
@@ -2206,18 +2120,18 @@ struct DropdownView: View {
                                 }) {
                                     Label("Reset Shortcuts", systemImage: "arrow.counterclockwise")
                                         .font(DS.mono(9.5, .medium))
-                                        .foregroundColor(DS.inkMuted)
+                                        .foregroundColor(DS.muted)
                                 }
                                 .buttonStyle(.plain)
                             }
                             
                             Text("Shortcuts active when Mac ASC is open. Click any shortcut badge to record a new key combination:")
                                 .font(DS.mono(10))
-                                .foregroundColor(DS.inkMuted)
+                                .foregroundColor(DS.muted)
                                 .padding(.bottom, 2)
                             
                             VStack(spacing: 6) {
-                                ForEach([0, 1, 2, 3, 4, 5], id: \.self) { tabId in
+                                ForEach(StorageViewModel.allTabIds, id: \.self) { tabId in
                                     let tabInfo = tabInfoForId(tabId)
                                     let isEnabled = isTabEnabled(tabId)
                                     let shortcut = viewModel.tabShortcuts[tabId]
@@ -2225,13 +2139,13 @@ struct DropdownView: View {
                                     
                                     HStack(spacing: 8) {
                                         Image(systemName: tabInfo.icon)
-                                            .foregroundColor(isEnabled ? DS.ink : DS.inkMuted)
+                                            .foregroundColor(DS.color(isEnabled ? tabInfo.color : .secondary, isEnabled ? DS.ink : DS.inkMuted))
                                             .font(DS.mono(11))
                                             .frame(width: 18)
                                         
                                         Text(tabInfo.title)
                                             .font(DS.mono(11, .semibold))
-                                            .foregroundColor(isEnabled ? DS.ink : DS.inkMuted)
+                                            .foregroundColor(DS.color(isEnabled ? .white : .secondary, isEnabled ? DS.ink : DS.inkMuted))
                                         
                                         Spacer()
                                         
@@ -2246,23 +2160,23 @@ struct DropdownView: View {
                                                 if isRecording {
                                                     Image(systemName: "keyboard.fill")
                                                         .font(DS.mono(9))
-                                                        .foregroundColor(DS.onInk)
+                                                        .foregroundColor(DS.color(.yellow, DS.onInk))
                                                     Text("Press Key...")
                                                         .font(DS.mono(10, .bold))
-                                                        .foregroundColor(DS.onInk)
+                                                        .foregroundColor(DS.color(.yellow, DS.onInk))
                                                 } else {
                                                     Text(shortcut?.displayString ?? "None")
-                                                        .font(DS.mono(10, .bold))
+                                                        .font(DS.font(.system(size: 10, weight: .bold, design: .monospaced), DS.mono(10, .bold)))
                                                         .foregroundColor(DS.ink)
                                                 }
                                             }
                                             .padding(.horizontal, 8)
                                             .padding(.vertical, 4)
-                                            .background(isRecording ? DS.ink : DS.card)
+                                            .background(DS.color(isRecording ? Color.yellow.opacity(0.2) : Color.white.opacity(0.1), isRecording ? DS.ink : DS.card))
                                             .cornerRadius(5)
                                             .overlay(
                                                 RoundedRectangle(cornerRadius: 5)
-                                                    .strokeBorder(isRecording ? DS.ink : DS.ink, lineWidth: DS.borderWidth)
+                                                    .strokeBorder(DS.color(isRecording ? Color.yellow.opacity(0.6) : Color.white.opacity(0.2), isRecording ? DS.ink : DS.ink), lineWidth: DS.borderWidth)
                                             )
                                         }
                                         .buttonStyle(.plain)
@@ -2270,25 +2184,25 @@ struct DropdownView: View {
                                     }
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 5)
-                                    .background(DS.paper)
+                                    .background(DS.color(Color.white.opacity(0.03), DS.paper))
                                     .cornerRadius(6)
                                 }
                             }
                         }
                         .padding(8)
-                        .background(DS.paper)
-                        .cornerRadius(6)
+                        .background(DS.color(Color.white.opacity(0.03), DS.paper))
+                        .cornerRadius(DS.radius)
                         
-                        DSDashedRule()
+                        DSRule(glassOpacity: 0.12)
                             .padding(.vertical, 4)
                         
                         Text("BACKUP & RESTORE")
                             .font(DS.mono(8, .bold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         
-                        Text("Export your customized commands, quick notes, pinned folders, and AI chat sessions, or import a previously saved backup file:")
+                        Text("Export your customized commands, quick notes, pinned folders, and time events, or import a previously saved backup file:")
                             .font(DS.mono(9.5))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                             .padding(.bottom, 4)
                         
                         HStack(spacing: 12) {
@@ -2300,10 +2214,10 @@ struct DropdownView: View {
                                     Text("Export Backup...")
                                 }
                                 .font(DS.mono(10.5, .bold))
-                                .foregroundColor(DS.onInk)
+                                .foregroundColor(DS.onAccent)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(DS.ink)
+                                .background(DS.accent(Color.blue))
                                 .cornerRadius(6)
                             }
                             .buttonStyle(.plain)
@@ -2319,11 +2233,11 @@ struct DropdownView: View {
                                 .foregroundColor(DS.ink)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.08), DS.card))
                                 .cornerRadius(6)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 6)
-                                        .stroke(DS.ink, lineWidth: DS.borderWidth)
+                                        .stroke(DS.accent(Color.white.opacity(0.12)), lineWidth: DS.borderWidth)
                                 )
                             }
                             .buttonStyle(.plain)
@@ -2357,7 +2271,7 @@ extension DropdownView {
                             Text("Back")
                                 .font(DS.mono(10, .bold))
                         }
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.blue))
                     }
                     .buttonStyle(.plain)
                     .help("Back to Main Dashboard")
@@ -2367,7 +2281,7 @@ extension DropdownView {
                     }) {
                         Image(systemName: "gearshape")
                             .font(DS.mono(13, .semibold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                     }
                     .buttonStyle(.plain)
                     .help("Settings")
@@ -2381,10 +2295,9 @@ extension DropdownView {
                 let logoInfo = viewModel.getLogoFileInfo()
                 if logoInfo.ext == "system" {
                     Image(systemName: logoInfo.name)
-                        .foregroundColor(DS.ink)
-                        .font(DS.pixel(22))
-                } else if let path = Bundle.main.path(forResource: logoInfo.name, ofType: logoInfo.ext),
-                          let nsImage = NSImage(contentsOfFile: path) {
+                        .foregroundColor(DS.accent(.blue))
+                        .font(DS.font(.title2, DS.pixel(22)))
+                } else if let nsImage = LogoCache.image(named: logoInfo.name, extension: logoInfo.ext) {
                     Image(nsImage: nsImage)
                         .renderingMode(.template)
                         .resizable()
@@ -2393,17 +2306,17 @@ extension DropdownView {
                         .foregroundColor(DS.ink)
                 } else {
                     Image(systemName: "externaldrive")
-                        .foregroundColor(DS.ink)
-                        .font(DS.pixel(17))
+                        .foregroundColor(DS.accent(.blue))
+                        .font(DS.font(.title3, DS.pixel(17)))
                 }
                 
                 Text("Mac ASC")
-                    .font(DS.pixel(17, bold: true))
+                    .font(DS.font(.headline.weight(.bold), DS.pixel(17, bold: true)))
                     .foregroundColor(DS.ink)
                 
                 if viewModel.isScanning {
                     Circle()
-                        .fill(DS.ink)
+                        .fill(DS.accent(Color.blue))
                         .frame(width: 6, height: 6)
                         .scaleEffect(viewModel.isScanning ? 1.2 : 1.0)
                         .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: viewModel.isScanning)
@@ -2419,7 +2332,7 @@ extension DropdownView {
                 }) {
                     Image(systemName: "arrow.clockwise")
                         .font(DS.mono(13, .semibold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                         .rotationEffect(.degrees(viewModel.isScanning ? 360 : 0))
                         .animation(viewModel.isScanning ? .linear(duration: 1.2).repeatForever(autoreverses: false) : .default, value: viewModel.isScanning)
                 }
@@ -2459,89 +2372,89 @@ extension DropdownView {
                         .cornerRadius(5)
                 } else {
                     Image(systemName: "externaldrive")
-                        .foregroundColor(DS.ink)
-                        .font(DS.pixel(17))
+                        .foregroundColor(DS.accent(.blue))
+                        .font(DS.font(.title3, DS.pixel(17)))
                 }
                 
                 Text("Mac ASC")
-                    .font(DS.pixel(17, bold: true))
+                    .font(DS.font(.headline.weight(.bold), DS.pixel(17, bold: true)))
                     .foregroundColor(DS.ink)
             }
             
-            DSDashedRule()
+            DSRule(glassTint: 0.12)
             
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("DEVELOPED BY")
                         .font(DS.mono(8, .bold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     Text("Rian Islam Aornob")
-                        .font(DS.mono(12, .medium))
+                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
                         .fontWeight(.bold)
                         .foregroundColor(DS.ink)
                     
                     HStack(spacing: 4) {
                         Image(systemName: "globe")
                             .font(DS.mono(8))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.blue))
                         Link("Portfolio Website", destination: URL(string: "https://portfolio-rian-islams-projects.vercel.app/")!)
                             .font(DS.mono(9))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.blue))
                     }
                     .padding(.top, 1)
                     
                     HStack(spacing: 4) {
                         Image(systemName: "envelope.fill")
                             .font(DS.mono(8))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         Text("rianislam@duck.com")
                             .font(DS.mono(9))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.white.opacity(0.8)))
                     }
                 }
                 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("LANGUAGES USED")
                         .font(DS.mono(8, .bold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     Text("Swift, SwiftUI, AppKit")
-                        .font(DS.mono(12, .medium))
-                        .foregroundColor(DS.ink)
+                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                        .foregroundColor(DS.accent(.white.opacity(0.9)))
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("SECURITY & PRIVACY")
                         .font(DS.mono(8, .bold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     
                     VStack(alignment: .leading, spacing: 6) {
                         Label {
                             Text("100% Offline (No online footprint)")
-                                .font(DS.mono(11))
-                                .foregroundColor(DS.ink)
+                                .font(DS.font(.caption, DS.mono(11)))
+                                .foregroundColor(DS.accent(.white.opacity(0.85)))
                         } icon: {
                             Image(systemName: "wifi.slash")
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.green))
                                 .font(DS.mono(10))
                         }
                         
                         Label {
                             Text("ATS Lock (OS rejects internet)")
-                                .font(DS.mono(11))
-                                .foregroundColor(DS.ink)
+                                .font(DS.font(.caption, DS.mono(11)))
+                                .foregroundColor(DS.accent(.white.opacity(0.85)))
                         } icon: {
                             Image(systemName: "shield.fill")
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.green))
                                 .font(DS.mono(10))
                         }
                         
                         Label {
                             Text("Zero External Dependencies")
-                                .font(DS.mono(11))
-                                .foregroundColor(DS.ink)
+                                .font(DS.font(.caption, DS.mono(11)))
+                                .foregroundColor(DS.accent(.white.opacity(0.85)))
                         } icon: {
                             Image(systemName: "checkmark.seal.fill")
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.green))
                                 .font(DS.mono(10))
                         }
                     }
@@ -2550,13 +2463,13 @@ extension DropdownView {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("APPLICATION DISK FOOTPRINT")
                         .font(DS.mono(8, .bold))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     
                     VStack(alignment: .leading, spacing: 5) {
                         HStack {
                             Text("App Binary (.app)")
                                 .font(DS.mono(9))
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.white.opacity(0.8)))
                             Spacer()
                             Text(viewModel.appBundleSize.formattedStorageSize())
                                 .font(DS.mono(9))
@@ -2564,17 +2477,17 @@ extension DropdownView {
                                 .foregroundColor(DS.ink)
                         }
                         
-                        DSDashedRule()
+                        DSRule(glassTint: 0.08)
                         
                         Text("USER DATA & CONFIG")
                             .font(DS.mono(7, .bold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                             .padding(.top, 1)
                         
                         HStack {
                             Text("General Settings & Cache:")
                                 .font(DS.mono(9))
-                                .foregroundColor(DS.inkSecondary)
+                                .foregroundColor(DS.color(.white.opacity(0.7), DS.inkSecondary))
                             Spacer()
                             Text(viewModel.appGeneralSettingsSize.formattedStorageSize())
                                 .font(DS.mono(9))
@@ -2584,7 +2497,7 @@ extension DropdownView {
                         HStack {
                             Text("Saved Commands:")
                                 .font(DS.mono(9))
-                                .foregroundColor(DS.inkSecondary)
+                                .foregroundColor(DS.color(.white.opacity(0.7), DS.inkSecondary))
                             Spacer()
                             Text(viewModel.appCommandsSize.formattedStorageSize())
                                 .font(DS.mono(9))
@@ -2594,24 +2507,14 @@ extension DropdownView {
                         HStack {
                             Text("Quick Notes:")
                                 .font(DS.mono(9))
-                                .foregroundColor(DS.inkSecondary)
+                                .foregroundColor(DS.color(.white.opacity(0.7), DS.inkSecondary))
                             Spacer()
                             Text(viewModel.appNotesSize.formattedStorageSize())
                                 .font(DS.mono(9))
                                 .foregroundColor(DS.ink)
                         }
                         
-                        HStack {
-                            Text("Chat with AI:")
-                                .font(DS.mono(9))
-                                .foregroundColor(DS.inkSecondary)
-                            Spacer()
-                            Text(viewModel.appChatAiSize.formattedStorageSize())
-                                .font(DS.mono(9))
-                                .foregroundColor(DS.ink)
-                        }
-                        
-                        DSDashedRule()
+                        DSRule(glassTint: 0.08)
                         
                         HStack {
                             Text("Total Space:")
@@ -2622,28 +2525,27 @@ extension DropdownView {
                             Text((viewModel.appBundleSize + viewModel.appSettingsSize).formattedStorageSize())
                                 .font(DS.mono(9))
                                 .fontWeight(.bold)
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.blue))
                         }
                     }
                     .padding(6)
-                    .background(DS.paper)
+                    .background(DS.color(Color.white.opacity(0.03), DS.paper))
                     .cornerRadius(6)
                 }
             }
             
-            DSDashedRule()
+            DSRule(glassTint: 0.12)
             
             VStack(spacing: 8) {
                 HStack {
                     Spacer()
-                    Text("Version 2.0.0")
+                    Text("Version 2.1.0")
                         .font(DS.mono(9))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     Spacer()
                 }
                 
                 Button(action: {
-                    showAboutPopover = false
                     viewModel.runUpdateInTerminal()
                 }) {
                     HStack(spacing: 6) {
@@ -2652,15 +2554,15 @@ extension DropdownView {
                         Text("Update App via Homebrew")
                             .font(DS.mono(9.5, .semibold))
                     }
-                    .foregroundColor(DS.ink)
+                    .foregroundColor(DS.accent(.cyan))
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .frame(maxWidth: .infinity)
-                    .background(DS.paper)
+                    .background(DS.color(Color.cyan.opacity(0.12), DS.paper))
                     .cornerRadius(6)
                     .overlay(
                         RoundedRectangle(cornerRadius: 6)
-                            .stroke(DS.ink, lineWidth: DS.borderWidth)
+                            .stroke(DS.accent(Color.cyan.opacity(0.3)), lineWidth: DS.borderWidth)
                     )
                 }
                 .buttonStyle(.plain)
@@ -2677,16 +2579,16 @@ extension DropdownView {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(drive.name)
-                        .font(DS.mono(12, .medium))
+                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
                         .fontWeight(.semibold)
                     Text("Internal SSD")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.inkMuted)
+                        .font(DS.font(.caption2, DS.mono(10)))
+                        .foregroundColor(DS.muted)
                 }
                 Spacer()
                 Text("\(drive.formattedUsed) of \(drive.formattedTotal) used")
-                    .font(DS.mono(11))
-                    .foregroundColor(DS.inkMuted)
+                    .font(DS.font(.caption, DS.mono(11)))
+                    .foregroundColor(DS.muted)
             }
             
             // Stacked custom progress bar
@@ -2698,29 +2600,29 @@ extension DropdownView {
                 ForEach(segments) { segment in
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(segment.name == "Free Space" ? DS.border : segment.color)
+                            .fill(DS.color(segment.name == "Free Space" ? Color.white.opacity(0.2) : segment.color, segment.name == "Free Space" ? DS.border : segment.color))
                             .frame(width: 8, height: 8)
                             .overlay(
                                 Circle()
-                                    .stroke(segment.name == "Free Space" ? DS.inkMuted : Color.clear, lineWidth: 0.8)
+                                    .stroke(DS.color(segment.name == "Free Space" ? Color.white.opacity(0.4) : Color.clear, segment.name == "Free Space" ? DS.inkMuted : Color.clear), lineWidth: 0.8)
                             )
                         
                         Text(segment.name)
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.muted)
                         
                         Spacer()
                         
                         Text(segment.formattedSize)
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.accent(segment.name == "Free Space" ? .white.opacity(0.9) : .primary))
                             .fontWeight(.medium)
                     }
                 }
             }
             .padding(.top, 4)
             
-            DSDashedRule()
+            DSRule(glassOpacity: 0.15)
                 .padding(.vertical, 2)
             
             if viewModel.isMoleInstalled {
@@ -2730,22 +2632,22 @@ extension DropdownView {
                     HStack(spacing: 8) {
                         Image(systemName: "sparkles")
                             .font(DS.mono(12, .semibold))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.blue))
                         
                         Text("Clean with Mole")
-                            .font(DS.mono(10))
+                            .font(DS.font(.caption2, DS.mono(10)))
                             .fontWeight(.semibold)
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.primary))
                         
                         Spacer()
                         
                         Image(systemName: "terminal")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                     }
                     .padding(.vertical, 6)
                     .padding(.horizontal, 8)
-                    .background(DS.paper)
+                    .background(DS.color(Color.blue.opacity(0.12), DS.paper))
                     .cornerRadius(6)
                     .contentShape(Rectangle())
                 }
@@ -2758,22 +2660,22 @@ extension DropdownView {
                     HStack(spacing: 8) {
                         Image(systemName: "arrow.down.circle")
                             .font(DS.mono(12, .semibold))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.orange))
                         
                         Text("Wanna clean your Mac? Download Mole 1st")
-                            .font(DS.mono(10))
+                            .font(DS.font(.caption2, DS.mono(10)))
                             .fontWeight(.semibold)
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.orange))
                         
                         Spacer()
                         
                         Image(systemName: "arrow.up.right")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                     }
                     .padding(.vertical, 6)
                     .padding(.horizontal, 8)
-                    .background(DS.paper)
+                    .background(DS.color(Color.orange.opacity(0.1), DS.paper))
                     .cornerRadius(6)
                     .contentShape(Rectangle())
                 }
@@ -2782,11 +2684,11 @@ extension DropdownView {
             }
         }
         .padding(12)
-        .background(DS.card)
-        .cornerRadius(6)
+        .background(DS.color(Color.white.opacity(0.04), DS.card))
+        .cornerRadius(DS.size(12, 6))
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(DS.border, lineWidth: DS.borderWidth)
+            RoundedRectangle(cornerRadius: DS.size(12, 6))
+                .stroke(DS.color(Color.white.opacity(0.06), DS.border), lineWidth: DS.borderWidth)
         )
     }
     
@@ -2796,9 +2698,9 @@ extension DropdownView {
             if !viewModel.externalDrives.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("External Storage")
-                        .font(DS.mono(11))
+                        .font(DS.font(.caption, DS.mono(11)))
                         .fontWeight(.semibold)
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                         .padding(.leading, 2)
                     
                     ForEach(viewModel.externalDrives) { drive in
@@ -2807,24 +2709,24 @@ extension DropdownView {
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
                                 Image(systemName: "externaldrive.fill")
-                                    .font(DS.pixel(17))
-                                    .foregroundColor(DS.ink)
+                                    .font(DS.font(.title3, DS.pixel(17)))
+                                    .foregroundColor(DS.accent(.green))
                                 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(drive.name)
-                                        .font(DS.mono(12, .medium))
+                                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
                                         .fontWeight(.semibold)
                                     Text("External Drive")
-                                        .font(DS.mono(10))
-                                        .foregroundColor(DS.inkMuted)
+                                        .font(DS.font(.caption2, DS.mono(10)))
+                                        .foregroundColor(DS.muted)
                                 }
                                 Spacer()
                                 Button(action: {
                                     viewModel.eject(drive: drive)
                                 }) {
                                     Image(systemName: "eject.fill")
-                                        .font(DS.mono(10))
-                                        .foregroundColor(DS.ink)
+                                        .font(DS.font(.caption2, DS.mono(10)))
+                                        .foregroundColor(DS.accent(.red.opacity(0.8)))
                                 }
                                 .buttonStyle(.plain)
                                 .help("Eject volume")
@@ -2832,12 +2734,12 @@ extension DropdownView {
                             
                             HStack {
                                 Text("\(drive.formattedUsed) of \(drive.formattedTotal) used")
-                                    .font(DS.mono(10))
-                                    .foregroundColor(DS.inkMuted)
+                                    .font(DS.font(.caption2, DS.mono(10)))
+                                    .foregroundColor(DS.muted)
                                 Spacer()
                                 Text("\(drive.formattedFree) free")
-                                    .font(DS.mono(10))
-                                    .foregroundColor(DS.inkMuted)
+                                    .font(DS.font(.caption2, DS.mono(10)))
+                                    .foregroundColor(DS.muted)
                             }
                             
                             // Stacked custom progress bar for external drive
@@ -2853,14 +2755,14 @@ extension DropdownView {
                                             .frame(width: 8, height: 8)
                                         
                                         Text(segment.name)
-                                            .font(DS.mono(10))
-                                            .foregroundColor(DS.inkMuted)
+                                            .font(DS.font(.caption2, DS.mono(10)))
+                                            .foregroundColor(DS.muted)
                                         
                                         Spacer()
                                         
                                         Text(segment.formattedSize)
-                                            .font(DS.mono(10))
-                                            .foregroundColor(DS.ink)
+                                            .font(DS.font(.caption2, DS.mono(10)))
+                                            .foregroundColor(DS.accent(.primary))
                                             .fontWeight(.medium)
                                     }
                                 }
@@ -2868,11 +2770,11 @@ extension DropdownView {
                             .padding(.top, 4)
                         }
                         .padding(12)
-                        .background(DS.card)
-                        .cornerRadius(6)
+                        .background(DS.color(Color.white.opacity(0.04), DS.card))
+                        .cornerRadius(DS.size(12, 6))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(DS.border, lineWidth: DS.borderWidth)
+                            RoundedRectangle(cornerRadius: DS.size(12, 6))
+                                .stroke(DS.color(Color.white.opacity(0.06), DS.border), lineWidth: DS.borderWidth)
                         )
                     }
                 }
@@ -2885,9 +2787,9 @@ extension DropdownView {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Pinned Folders")
-                    .font(DS.mono(11))
+                    .font(DS.font(.caption, DS.mono(11)))
                     .fontWeight(.semibold)
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .padding(.leading, 2)
                 
                 Spacer()
@@ -2896,8 +2798,8 @@ extension DropdownView {
                     viewModel.addPinnedFolder()
                 }) {
                     Image(systemName: "plus.circle.fill")
-                        .font(DS.mono(12, .medium))
-                        .foregroundColor(DS.ink)
+                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                        .foregroundColor(DS.accent(.blue))
                 }
                 .buttonStyle(.plain)
                 .help("Pin a folder")
@@ -2907,13 +2809,13 @@ extension DropdownView {
                 HStack {
                     Spacer()
                     Text("No pinned folders. Click + to add.")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.inkMuted)
+                        .font(DS.font(.caption2, DS.mono(10)))
+                        .foregroundColor(DS.muted)
                         .padding(.vertical, 10)
                     Spacer()
                 }
-                .background(DS.paper)
-                .cornerRadius(6)
+                .background(DS.color(Color.white.opacity(0.02), DS.paper))
+                .cornerRadius(DS.size(10, 6))
             } else {
                 VStack(spacing: 6) {
                     ForEach(viewModel.pinnedFolders) { folder in
@@ -2923,21 +2825,21 @@ extension DropdownView {
                                 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(folder.name)
-                                        .font(DS.mono(12, .medium))
+                                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
                                         .fontWeight(.medium)
-                                        .foregroundColor(DS.ink)
+                                        .foregroundColor(DS.accent(.primary))
                                         .lineLimit(1)
                                     Text(folder.truncatedPath)
                                         .font(DS.mono(9))
-                                        .foregroundColor(DS.inkMuted)
+                                        .foregroundColor(DS.muted)
                                         .lineLimit(1)
                                 }
                                 
                                 Spacer()
                                 
                                 Text(folder.formattedSize)
-                                    .font(DS.mono(10))
-                                    .foregroundColor(DS.inkMuted)
+                                    .font(DS.font(.caption2, DS.mono(10)))
+                                    .foregroundColor(DS.muted)
                                     .fontWeight(.medium)
                             }
                             .background(Color.white.opacity(0.001))
@@ -2950,15 +2852,15 @@ extension DropdownView {
                                 viewModel.removePinnedFolder(id: folder.id)
                             }) {
                                 Image(systemName: "minus.circle.fill")
-                                    .font(DS.mono(10))
-                                    .foregroundColor(DS.ink)
+                                    .font(DS.font(.caption2, DS.mono(10)))
+                                    .foregroundColor(DS.accent(.red.opacity(0.7)))
                             }
                             .buttonStyle(.plain)
                             .help("Unpin folder")
                         }
                         .padding(8)
-                        .background(DS.paper)
-                        .cornerRadius(6)
+                        .background(DS.color(Color.white.opacity(0.03), DS.paper))
+                        .cornerRadius(DS.radius)
                     }
                 }
             }
@@ -2972,18 +2874,18 @@ extension DropdownView {
                 HStack(spacing: 5) {
                     Image(systemName: "gauge.with.needle.fill")
                         .font(DS.mono(10, .bold))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.cyan))
                     Text("Antigravity Quota")
-                        .font(DS.mono(11))
+                        .font(DS.font(.caption, DS.mono(11)))
                         .fontWeight(.semibold)
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     
                     Button(action: {
                         viewModel.fetchAgyUsage()
                     }) {
                         Image(systemName: "arrow.clockwise")
                             .font(DS.mono(9, .semibold))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.cyan))
                             .rotationEffect(.degrees(viewModel.isFetchingAgyUsage ? 360 : 0))
                             .animation(viewModel.isFetchingAgyUsage ? .linear(duration: 1.0).repeatForever(autoreverses: false) : .default, value: viewModel.isFetchingAgyUsage)
                             .padding(2)
@@ -2999,7 +2901,7 @@ extension DropdownView {
                 if let last = viewModel.agyUsageLastFetched {
                     Text("Updated: \(formatDate(last))")
                         .font(DS.mono(8.5))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                 }
             }
             
@@ -3008,16 +2910,16 @@ extension DropdownView {
                     Spacer()
                     VStack(spacing: 3) {
                         Text("No quota cached yet.")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
-                        Text("Click top scan ↻ or open Chat with AI to update.")
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.muted)
+                        Text("Click ↻ above to update.")
                             .font(DS.mono(8.5))
-                            .foregroundColor(DS.inkMuted.opacity(0.8))
+                            .foregroundColor(DS.color(.secondary.opacity(0.8), DS.inkMuted.opacity(0.8)))
                     }
                     .padding(.vertical, 6)
                     Spacer()
                 }
-                .background(DS.paper)
+                .background(DS.color(Color.white.opacity(0.02), DS.paper))
                 .cornerRadius(6)
             } else {
                 VStack(spacing: 5) {
@@ -3037,7 +2939,7 @@ extension DropdownView {
                             }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 5)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.03), DS.paper))
                             .cornerRadius(6)
                         }
                     }
@@ -3055,7 +2957,7 @@ extension DropdownView {
             HStack(spacing: 5) {
                 Image(systemName: isGemini ? "sparkles" : "cpu.fill")
                     .font(DS.mono(9.5))
-                    .foregroundColor(DS.ink)
+                    .foregroundColor(DS.accent(isGemini ? .blue : .purple))
                 Text(shortName)
                     .font(DS.mono(10, .semibold))
                     .foregroundColor(DS.ink)
@@ -3073,17 +2975,17 @@ extension DropdownView {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(DS.paper)
+        .background(DS.color(Color.white.opacity(0.03), DS.paper))
         .cornerRadius(6)
         .overlay(
             RoundedRectangle(cornerRadius: 6)
-                .stroke(DS.border, lineWidth: DS.borderWidth)
+                .stroke(DS.color(Color.white.opacity(0.05), DS.border), lineWidth: DS.borderWidth)
         )
     }
     
     private func compactQuotaPill(item: AgyUsageQuota) -> some View {
         let label = item.limitType.contains("Weekly") ? "Wk" : (item.limitType.contains("Five") || item.limitType.contains("5") ? "5h" : item.limitType)
-        let badgeColor: Color = item.fraction >= 0.2 ? DS.ink : DS.inkMuted
+        let badgeColor: Color = DS.color(item.fraction >= 0.5 ? .green : (item.fraction >= 0.2 ? .orange : .red), item.fraction >= 0.2 ? DS.ink : DS.inkMuted)
         let shortTime = item.refreshString.replacingOccurrences(of: "Refreshes in ", with: "")
         
         return VStack(alignment: .leading, spacing: 2) {
@@ -3092,13 +2994,13 @@ extension DropdownView {
                 
                 Text(label)
                     .font(DS.mono(8.5, .medium))
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .fixedSize()
                 
                 Spacer(minLength: 2)
                 
                 Text(item.percentageString)
-                    .font(DS.mono(9, .bold))
+                    .font(DS.font(.system(size: 9, weight: .bold, design: .monospaced), DS.mono(9, .bold)))
                     .foregroundColor(badgeColor)
                     .fixedSize()
             }
@@ -3107,18 +3009,18 @@ extension DropdownView {
                 if item.refreshString == "Quota available" {
                     Image(systemName: "checkmark.circle.fill")
                         .font(DS.mono(6.5))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.green))
                     Text("Available")
                         .font(DS.mono(7.5, .medium))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.green.opacity(0.9)))
                         .lineLimit(1)
                 } else {
                     Image(systemName: "clock")
                         .font(DS.mono(6.5))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     Text("in \(shortTime)")
                         .font(DS.mono(7.5))
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                         .lineLimit(1)
                 }
             }
@@ -3126,7 +3028,7 @@ extension DropdownView {
         .padding(.horizontal, 6)
         .padding(.vertical, 3.5)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DS.card)
+        .background(DS.color(Color.white.opacity(0.04), DS.card))
         .cornerRadius(5)
         .help("\(item.limitType): \(item.percentageString)\nStatus: \(item.refreshString)")
     }
@@ -3144,8 +3046,8 @@ extension DropdownView {
                 }
             }
             .padding(3)
-            .background(DS.card)
-            .cornerRadius(6)
+            .background(DS.color(Color.black.opacity(0.2), DS.card))
+            .cornerRadius(DS.radius)
             
             // Tab Contents
             if selectedTab == 0 {
@@ -3169,8 +3071,8 @@ extension DropdownView {
                                 HStack {
                                     Spacer()
                                     Text("Show Less")
-                                        .font(DS.mono(11))
-                                        .foregroundColor(DS.ink)
+                                        .font(DS.font(.caption, DS.mono(11)))
+                                        .foregroundColor(DS.accent(.blue))
                                         .fontWeight(.semibold)
                                     Spacer()
                                 }
@@ -3193,22 +3095,22 @@ extension DropdownView {
                                         .resizable()
                                         .aspectRatio(contentMode: .fit)
                                         .frame(width: 20, height: 20)
-                                        .foregroundColor(DS.inkMuted)
+                                        .foregroundColor(DS.muted)
                                     
                                     Text("Other Apps")
-                                        .font(DS.mono(12, .medium))
-                                        .foregroundColor(DS.ink)
+                                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                                        .foregroundColor(DS.accent(.primary))
                                     
                                     Spacer()
                                     
                                     Text(remainingSize.formattedStorageSize())
-                                        .font(DS.mono(12, .medium))
-                                        .foregroundColor(DS.ink)
+                                        .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                                        .foregroundColor(DS.accent(.blue))
                                         .fontWeight(.semibold)
                                 }
                                 .padding(.vertical, 6)
                                 .padding(.horizontal, 8)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.04), DS.card))
                                 .cornerRadius(6)
                                 .contentShape(Rectangle())
                                 .onTapGesture {
@@ -3237,11 +3139,11 @@ extension DropdownView {
             }
         }
         .padding(12)
-        .background(DS.card)
-        .cornerRadius(6)
+        .background(DS.color(Color.white.opacity(0.04), DS.card))
+        .cornerRadius(DS.size(12, 6))
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(DS.border, lineWidth: DS.borderWidth)
+            RoundedRectangle(cornerRadius: DS.size(12, 6))
+                .stroke(DS.color(Color.white.opacity(0.06), DS.border), lineWidth: DS.borderWidth)
         )
     }
     
@@ -3250,39 +3152,12 @@ extension DropdownView {
         HStack(spacing: 10) {
             if let lastScan = viewModel.lastScanTime {
                 Text("Last scan: \(formatDate(lastScan))")
-                    .font(DS.mono(10))
-                    .foregroundColor(DS.inkMuted)
+                    .font(DS.font(.caption2, DS.mono(10)))
+                    .foregroundColor(DS.muted)
             } else {
                 Text("Scanning system...")
-                    .font(DS.mono(10))
-                    .foregroundColor(DS.inkMuted)
-            }
-            
-            // Usage button beside last scan (only for agy in chat window)
-            if (currentTopTab == 3 || safeTopTab == 3) && viewModel.isAntigravityInstalled {
-                Button(action: {
-                    showAgyUsagePopover.toggle()
-                }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "gauge.with.needle.fill")
-                            .font(DS.mono(9))
-                        Text("Agy Usage")
-                            .font(DS.mono(10, .bold))
-                    }
-                    .foregroundColor(DS.ink)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(DS.paper)
-                    .cornerRadius(6)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(DS.ink, lineWidth: DS.borderWidth)
-                    )
-                }
-                .buttonStyle(.plain)
-                .popover(isPresented: $showAgyUsagePopover, arrowEdge: .bottom) {
-                    agyUsagePopupView
-                }
+                    .font(DS.font(.caption2, DS.mono(10)))
+                    .foregroundColor(DS.muted)
             }
             
             Spacer()
@@ -3291,132 +3166,18 @@ extension DropdownView {
                 NSApplication.shared.terminate(nil)
             }) {
                 Text("Quit")
-                    .font(DS.mono(11, .bold))
-                    .foregroundColor(DS.onInk)
+                    .font(DS.font(.caption.weight(.medium), DS.mono(11, .bold)))
+                    .foregroundColor(DS.onAccent)
                     .padding(.vertical, 4)
                     .padding(.horizontal, 12)
-                    .background(DS.ink)
-                    .cornerRadius(4)
+                    .background(DS.accent(Color.red.opacity(0.15)))
+                    .cornerRadius(DS.size(6, 4))
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .background(DS.card)
-    }
-    
-    // Antigravity Model Quota Usage Popover (Small Minimal Popup)
-    private var agyUsagePopupView: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            // Header
-            HStack {
-                HStack(spacing: 5) {
-                    Image(systemName: "gauge.with.needle.fill")
-                        .foregroundColor(DS.ink)
-                        .font(DS.mono(11, .bold))
-                    Text("Antigravity Quota")
-                        .font(DS.mono(11, .bold))
-                        .foregroundColor(DS.ink)
-                }
-                
-                Spacer()
-                
-                Button(action: {
-                    viewModel.fetchAgyUsage()
-                }) {
-                    Image(systemName: "arrow.clockwise")
-                        .font(DS.mono(10, .semibold))
-                        .foregroundColor(DS.ink)
-                        .padding(4)
-                        .background(DS.card)
-                        .cornerRadius(5)
-                }
-                .buttonStyle(.plain)
-                .disabled(viewModel.isFetchingAgyUsage)
-            }
-            
-            DSDashedRule()
-            
-            // Content
-            if viewModel.isFetchingAgyUsage && viewModel.agyUsageGroups.isEmpty && viewModel.agyUsageQuotas.isEmpty {
-                VStack(spacing: 6) {
-                    ProgressView()
-                        .scaleEffect(0.7)
-                    Text("Querying agy /usage...")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.inkMuted)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-            } else if let err = viewModel.agyUsageError, viewModel.agyUsageGroups.isEmpty && viewModel.agyUsageQuotas.isEmpty {
-                VStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(DS.ink)
-                        .font(DS.mono(13))
-                    Text(err)
-                        .font(DS.mono(9.5))
-                        .foregroundColor(DS.ink)
-                        .multilineTextAlignment(.center)
-                    Button(action: {
-                        viewModel.fetchAgyUsage()
-                    }) {
-                        Text("Retry")
-                            .font(DS.mono(9.5, .bold))
-                            .foregroundColor(DS.onInk)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 3)
-                            .background(DS.ink)
-                            .cornerRadius(4)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-            } else if viewModel.agyUsageGroups.isEmpty && viewModel.agyUsageQuotas.isEmpty {
-                Text("No quota information available.")
-                    .font(DS.mono(10))
-                    .foregroundColor(DS.inkMuted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-            } else {
-                VStack(spacing: 5) {
-                    if !viewModel.agyUsageGroups.isEmpty {
-                        ForEach(viewModel.agyUsageGroups) { group in
-                            compactModelRow(group: group)
-                        }
-                    } else {
-                        ForEach(viewModel.agyUsageQuotas) { item in
-                            HStack(spacing: 8) {
-                                Text(item.category)
-                                    .font(DS.mono(10, .semibold))
-                                    .foregroundColor(DS.ink)
-                                    .frame(width: 98, alignment: .leading)
-                                    .fixedSize()
-                                compactQuotaPill(item: item)
-                            }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 5)
-                            .background(DS.paper)
-                            .cornerRadius(6)
-                        }
-                    }
-                }
-            }
-            
-            // Footer
-            if let lastFetched = viewModel.agyUsageLastFetched {
-                HStack {
-                    Text("Updated: \(formatDate(lastFetched))")
-                        .font(DS.mono(8.5))
-                        .foregroundColor(DS.inkMuted)
-                    Spacer()
-                }
-                .padding(.top, 1)
-            }
-        }
-        .padding(10)
-        .frame(width: 324)
-        .background(DS.paper)
+        .background(DS.color(Color.black.opacity(0.1), DS.card))
     }
     
     // Loading/Empty elements
@@ -3425,16 +3186,16 @@ extension DropdownView {
             ProgressView()
                 .controlSize(.small)
             Text("Analyzing files...")
-                .font(DS.mono(11))
-                .foregroundColor(DS.inkMuted)
+                .font(DS.font(.caption, DS.mono(11)))
+                .foregroundColor(DS.muted)
         }
         .frame(height: 120)
     }
     
     private func emptyPlaceholder(text: String) -> some View {
         Text(text)
-            .font(DS.mono(11))
-            .foregroundColor(DS.inkMuted)
+            .font(DS.font(.caption, DS.mono(11)))
+            .foregroundColor(DS.muted)
             .frame(height: 120)
     }
 }
@@ -3449,15 +3210,15 @@ struct AppRow: View {
             FileIconView(path: app.path, fallbackSystemName: "app.gift")
             
             Text(app.name)
-                .font(DS.mono(12, .medium))
-                .foregroundColor(DS.ink)
+                .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                .foregroundColor(DS.accent(.primary))
                 .lineLimit(1)
             
             Spacer()
             
             Text(app.formattedSize)
-                .font(DS.mono(12, .medium))
-                .foregroundColor(DS.inkMuted)
+                .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                .foregroundColor(DS.muted)
                 .fontWeight(.medium)
             
             Button(action: {
@@ -3467,9 +3228,9 @@ struct AppRow: View {
             }) {
                 Image(systemName: "arrow.up.forward.app")
                     .font(DS.mono(11))
-                    .foregroundColor(DS.ink)
+                    .foregroundColor(DS.accent(.blue.opacity(0.85)))
                     .padding(5)
-                    .background(DS.paper)
+                    .background(DS.color(Color.white.opacity(0.06), DS.paper))
                     .cornerRadius(5)
             }
             .buttonStyle(.plain)
@@ -3496,20 +3257,20 @@ struct FileRow: View {
             
             VStack(alignment: .leading, spacing: 1) {
                 Text(file.name)
-                    .font(DS.mono(12, .medium))
-                    .foregroundColor(DS.ink)
+                    .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                    .foregroundColor(DS.accent(.primary))
                     .lineLimit(1)
                 Text(file.truncatedPath)
                     .font(DS.mono(9))
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .lineLimit(1)
             }
             
             Spacer()
             
             Text(file.formattedSize)
-                .font(DS.mono(12, .medium))
-                .foregroundColor(DS.inkMuted)
+                .font(DS.font(.subheadline, DS.mono(12, .medium)))
+                .foregroundColor(DS.muted)
                 .fontWeight(.medium)
             
             Button(action: {
@@ -3519,9 +3280,9 @@ struct FileRow: View {
             }) {
                 Image(systemName: "arrow.up.forward.app")
                     .font(DS.mono(11))
-                    .foregroundColor(DS.ink)
+                    .foregroundColor(DS.accent(.blue.opacity(0.85)))
                     .padding(5)
-                    .background(DS.paper)
+                    .background(DS.color(Color.white.opacity(0.06), DS.paper))
                     .cornerRadius(5)
             }
             .buttonStyle(.plain)
@@ -3536,6 +3297,20 @@ struct FileRow: View {
                 NSWorkspace.shared.selectFile(file.path, inFileViewerRootedAtPath: "")
             }
         }
+    }
+}
+
+/// Keeps logos in memory, since the header redraws every second while a timer is visible
+@MainActor
+enum LogoCache {
+    private static var images: [String: NSImage] = [:]
+    
+    static func image(named name: String, extension fileExtension: String) -> NSImage? {
+        let key = "\(name).\(fileExtension)"
+        if let image = images[key] { return image }
+        guard let path = Bundle.main.path(forResource: name, ofType: fileExtension) else { return nil }
+        images[key] = NSImage(contentsOfFile: path)
+        return images[key]
     }
 }
 
@@ -3555,7 +3330,7 @@ struct FileIconView: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 20, height: 20)
-                .foregroundColor(DS.inkMuted)
+                .foregroundColor(DS.muted)
         }
     }
 }
@@ -3571,7 +3346,7 @@ struct CircularQuotaRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(DS.border, lineWidth: lineWidth)
+                .stroke(DS.color(Color.white.opacity(0.12), DS.border), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: CGFloat(max(0.01, min(1.0, fraction))))
                 .stroke(
@@ -3593,42 +3368,22 @@ struct TabButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(DS.pixel(9.5, bold: isSelected))
-                .foregroundColor(isSelected ? DS.onInk : DS.inkSecondary)
+                .font(DS.font(.caption.weight(isSelected ? .bold : .medium), DS.pixel(9.5, bold: isSelected)))
+                .foregroundColor(isSelected ? DS.onAccent : DS.color(.secondary, DS.inkSecondary))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
+                .padding(.vertical, DS.size(6, 7))
                 .background(
                     ZStack {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(isSelected ? DS.ink : DS.paper)
-                        RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(isSelected ? DS.ink : DS.border, lineWidth: DS.borderWidth)
+                        RoundedRectangle(cornerRadius: DS.size(6, 4))
+                            .fill(isSelected ? DS.color(accentColor.opacity(0.24), DS.ink) : DS.color(.white.opacity(0.001), DS.paper))
+                        RoundedRectangle(cornerRadius: DS.size(6, 4))
+                            .strokeBorder(isSelected ? DS.color(accentColor.opacity(0.5), DS.ink) : DS.color(.clear, DS.border), lineWidth: DS.borderWidth)
                     }
                 )
                 .animation(.easeInOut(duration: 0.22), value: isSelected)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-}
-
-struct SimpleProgressBar: View {
-    let fraction: Double
-    let color: Color
-    
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Rectangle()
-                    .fill(DS.border)
-                
-                Rectangle()
-                    .fill(color)
-                    .frame(width: geo.size.width * CGFloat(min(1.0, max(0.0, fraction))))
-            }
-            .cornerRadius(4)
-        }
-        .frame(height: 6)
     }
 }
 
@@ -3687,12 +3442,12 @@ extension DropdownView {
         }
         
         return [
-            ProgressSegment(name: "Applications", value: fraction(appsSpace), color: DS.ink, size: appsSpace),
-            ProgressSegment(name: "Developer", value: fraction(developerSpace), color: DS.ink.opacity(0.68), size: developerSpace),
-            ProgressSegment(name: "Documents", value: fraction(documentsSpace), color: DS.ink.opacity(0.44), size: documentsSpace),
-            ProgressSegment(name: "Media", value: fraction(mediaSpace), color: DS.ink.opacity(0.24), size: mediaSpace),
-            ProgressSegment(name: "System / Other", value: fraction(systemSpace), color: DS.inkMuted.opacity(0.45), size: systemSpace),
-            ProgressSegment(name: "Free Space", value: fraction(free), color: DS.border, size: free)
+            ProgressSegment(name: "Applications", value: fraction(appsSpace), color: DS.accent(.blue), size: appsSpace),
+            ProgressSegment(name: "Developer", value: fraction(developerSpace), color: DS.color(.purple, DS.ink.opacity(0.68)), size: developerSpace),
+            ProgressSegment(name: "Documents", value: fraction(documentsSpace), color: DS.color(.orange, DS.ink.opacity(0.44)), size: documentsSpace),
+            ProgressSegment(name: "Media", value: fraction(mediaSpace), color: DS.color(.teal, DS.ink.opacity(0.24)), size: mediaSpace),
+            ProgressSegment(name: "System / Other", value: fraction(systemSpace), color: DS.color(.gray, DS.inkMuted.opacity(0.45)), size: systemSpace),
+            ProgressSegment(name: "Free Space", value: fraction(free), color: DS.color(.secondary.opacity(0.15), DS.border), size: free)
         ]
     }
     
@@ -3709,9 +3464,9 @@ extension DropdownView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(editingCommand == nil ? "Add Terminal Command" : "Edit Terminal Command")
-                        .font(DS.mono(11))
+                        .font(DS.font(.caption, DS.mono(11)))
                         .fontWeight(.semibold)
-                        .foregroundColor(DS.inkMuted)
+                        .foregroundColor(DS.muted)
                     
                     Spacer()
                     
@@ -3730,7 +3485,7 @@ extension DropdownView {
                     }) {
                         Image(systemName: isAddFormExpanded ? "minus.circle.fill" : "plus.circle.fill")
                             .font(DS.mono(14))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.blue))
                     }
                     .buttonStyle(.plain)
                 }
@@ -3740,7 +3495,7 @@ extension DropdownView {
                         TextField("Command Name (e.g. Brew Update)", text: $newCommandName)
                             .textFieldStyle(.plain)
                             .padding(8)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.06), DS.paper))
                             .cornerRadius(6)
                             .foregroundColor(DS.ink)
                             .font(DS.mono(12))
@@ -3748,22 +3503,22 @@ extension DropdownView {
                         TextField("Terminal Command (e.g. brew update)", text: $newCommandString)
                             .textFieldStyle(.plain)
                             .padding(8)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.06), DS.paper))
                             .cornerRadius(6)
                             .foregroundColor(DS.ink)
-                            .font(DS.mono(11))
+                            .font(DS.font(.system(size: 11, design: .monospaced), DS.mono(11)))
                             
                         HStack(spacing: 6) {
                             TextField("Folder Name (Optional)", text: $newCommandFolder)
                                 .textFieldStyle(.plain)
                                 .padding(8)
-                                .background(DS.paper)
+                                .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                 .cornerRadius(6)
                                 .foregroundColor(DS.ink)
                                 .font(DS.mono(12))
                             
-                            let folderTree = viewModel.getCommandFolderTree()
-                            let formattedFolders = viewModel.getFormattedFolderPaths(folderTree)
+                            let folderTree = viewModel.folderTree(in: .commands)
+                            let formattedFolders = FolderTree.menuEntries(folderTree)
                             if !formattedFolders.isEmpty {
                                 Menu {
                                     ForEach(formattedFolders, id: \.path) { item in
@@ -3774,12 +3529,12 @@ extension DropdownView {
                                 } label: {
                                     Image(systemName: "folder.badge.plus")
                                         .font(DS.mono(11))
-                                        .foregroundColor(DS.ink)
+                                        .foregroundColor(DS.accent(.purple))
                                         .padding(8)
-                                        .background(DS.paper)
+                                        .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                         .cornerRadius(6)
                                 }
-                                .menuStyle(.borderlessButton)
+                                .dsMenuStyle()
                                 .help("Choose from existing folders")
                             }
                         }
@@ -3787,7 +3542,7 @@ extension DropdownView {
                         TextField("Window Tag / Group (Optional)", text: $newCommandTag)
                             .textFieldStyle(.plain)
                             .padding(8)
-                            .background(DS.paper)
+                            .background(DS.color(Color.white.opacity(0.06), DS.paper))
                             .cornerRadius(6)
                             .foregroundColor(DS.ink)
                             .font(DS.mono(12))
@@ -3796,10 +3551,10 @@ extension DropdownView {
                             HStack(spacing: 5) {
                                 Image(systemName: "speaker.slash.fill")
                                     .font(DS.mono(10))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.purple))
                                 Text("Run in Silent Mode (Background execution)")
                                     .font(DS.mono(11))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.white.opacity(0.85)))
                             }
                         }
                         .toggleStyle(.checkbox)
@@ -3822,12 +3577,12 @@ extension DropdownView {
                                 }
                             }) {
                                 Text("Cancel")
-                                    .font(DS.mono(10))
+                                    .font(DS.font(.caption2, DS.mono(10)))
                                     .fontWeight(.bold)
                                     .padding(.vertical, 7)
                                     .frame(maxWidth: .infinity)
                                     .foregroundColor(DS.ink)
-                                    .background(DS.card)
+                                    .background(DS.color(Color.white.opacity(0.12), DS.card))
                                     .cornerRadius(6)
                             }
                             .buttonStyle(.plain)
@@ -3854,14 +3609,14 @@ extension DropdownView {
                                 Image(systemName: editingCommand == nil ? "plus.circle.fill" : "checkmark.circle.fill")
                                     .font(DS.mono(11, .bold))
                                 Text(editingCommand == nil ? "Add Command" : "Save Changes")
-                                    .font(DS.mono(10))
+                                    .font(DS.font(.caption2, DS.mono(10)))
                                     .fontWeight(.bold)
                                 Spacer()
                             }
                             .padding(.vertical, 7)
                             .frame(maxWidth: .infinity)
-                            .foregroundColor(DS.onInk)
-                            .background(newCommandName.isEmpty || newCommandString.isEmpty ? DS.ink.opacity(0.35) : DS.ink)
+                            .foregroundColor(DS.onAccent)
+                            .background(DS.color(newCommandName.isEmpty || newCommandString.isEmpty ? Color.blue.opacity(0.3) : Color.blue, newCommandName.isEmpty || newCommandString.isEmpty ? DS.ink.opacity(0.35) : DS.ink))
                             .cornerRadius(6)
                         }
                         .buttonStyle(.plain)
@@ -3871,23 +3626,23 @@ extension DropdownView {
                 }
             }
             .padding(12)
-            .background(DS.card)
-            .cornerRadius(6)
+            .background(DS.color(Color.white.opacity(0.04), DS.card))
+            .cornerRadius(DS.size(12, 6))
             .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(DS.border, lineWidth: DS.borderWidth)
+                RoundedRectangle(cornerRadius: DS.size(12, 6))
+                    .stroke(DS.color(Color.white.opacity(0.06), DS.border), lineWidth: DS.borderWidth)
             )
             
             // Saved Commands list
             VStack(alignment: .leading, spacing: 8) {
                 Text("Saved Commands")
-                    .font(DS.mono(11))
+                    .font(DS.font(.caption, DS.mono(11)))
                     .fontWeight(.semibold)
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .padding(.leading, 2)
                 
                 if !viewModel.customCommands.isEmpty {
-                    let allCommandFolderPaths = getAllFolderPaths(from: viewModel.getCommandFolderTree())
+                    let allCommandFolderPaths = viewModel.folderTree(in: .commands).flatMap(\.allPaths)
                     let areAllCommandFoldersCollapsed = !allCommandFolderPaths.isEmpty && allCommandFolderPaths.allSatisfy { collapsedFolders.contains($0) }
                     
                     HStack(spacing: 6) {
@@ -3910,7 +3665,7 @@ extension DropdownView {
                                 .foregroundColor(DS.ink)
                                 .padding(.vertical, 4)
                                 .padding(.horizontal, 6)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.1), DS.card))
                                 .cornerRadius(6)
                             }
                             .buttonStyle(.plain)
@@ -3928,15 +3683,12 @@ extension DropdownView {
                                 Text(isCommandEditMode ? "Done" : "Edit")
                                     .font(DS.mono(9, .bold))
                             }
-                            .foregroundColor(isCommandEditMode ? DS.onInk : DS.ink)
+                            .foregroundColor(DS.color(.white, isCommandEditMode ? DS.onInk : DS.ink))
                             .padding(.vertical, 4)
                             .padding(.horizontal, 8)
-                            .background(isCommandEditMode ? DS.ink : DS.card)
-                            .cornerRadius(4)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .strokeBorder(isCommandEditMode ? DS.ink : DS.border, lineWidth: DS.borderWidth)
-                            )
+                            .background(DS.color(isCommandEditMode ? Color.blue : Color.white.opacity(0.1), isCommandEditMode ? DS.ink : DS.card))
+                            .cornerRadius(DS.size(6, 4))
+                            .dottedOutline(radius: 4, color: isCommandEditMode ? DS.ink : DS.border)
                         }
                         .buttonStyle(.plain)
                         .help(isCommandEditMode ? "Finish editing commands" : "Edit saved commands")
@@ -3952,15 +3704,12 @@ extension DropdownView {
                                 Text(isCommandSortActive ? "Done" : "Sort")
                                     .font(DS.mono(9, .bold))
                             }
-                            .foregroundColor(isCommandSortActive ? DS.onInk : DS.ink)
+                            .foregroundColor(DS.color(.white, isCommandSortActive ? DS.onInk : DS.ink))
                             .padding(.vertical, 4)
                             .padding(.horizontal, 8)
-                            .background(isCommandSortActive ? DS.ink : DS.card)
-                            .cornerRadius(4)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 4)
-                                    .strokeBorder(isCommandSortActive ? DS.ink : DS.border, lineWidth: DS.borderWidth)
-                            )
+                            .background(DS.color(isCommandSortActive ? Color.blue : Color.white.opacity(0.1), isCommandSortActive ? DS.ink : DS.card))
+                            .cornerRadius(DS.size(6, 4))
+                            .dottedOutline(radius: 4, color: isCommandSortActive ? DS.ink : DS.border)
                         }
                         .buttonStyle(.plain)
                         
@@ -3975,11 +3724,11 @@ extension DropdownView {
                                 Text("Stop All")
                                         .font(DS.mono(9, .bold))
                             }
-                            .foregroundColor(DS.onInk)
+                            .foregroundColor(DS.onAccent)
                             .padding(.vertical, 4)
                             .padding(.horizontal, 8)
-                            .background(DS.ink)
-                            .cornerRadius(4)
+                            .background(DS.accent(Color.red.opacity(0.8)))
+                            .cornerRadius(DS.size(6, 4))
                         }
                         .buttonStyle(.plain)
                         .help("Stop all commands running in Terminal by sending Ctrl+C multiple times")
@@ -3990,15 +3739,15 @@ extension DropdownView {
                     HStack {
                         Spacer()
                         Text("No commands configured yet. Add one above!")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.muted)
                             .padding(.vertical, 24)
                         Spacer()
                     }
-                    .background(DS.paper)
-                    .cornerRadius(6)
+                    .background(DS.color(Color.white.opacity(0.02), DS.paper))
+                    .cornerRadius(DS.size(10, 6))
                 } else {
-                    let folderTree = viewModel.getCommandFolderTree()
+                    let folderTree = viewModel.folderTree(in: .commands)
                     let uncategorized = viewModel.customCommands.filter { $0.folder == nil || $0.folder?.isEmpty == true }
                     
                     VStack(alignment: .leading, spacing: 10) {
@@ -4013,21 +3762,21 @@ extension DropdownView {
                         
                         // Folder Tree Groupings
                         ForEach(folderTree) { rootNode in
-                            CommandFolderNodeView(
+                            FolderNodeView(
                                 viewModel: viewModel,
+                                section: .commands,
+                                items: viewModel.customCommands,
                                 node: rootNode,
                                 level: 0,
                                 collapsedFolders: $collapsedFolders,
-                                isCommandSortActive: isCommandSortActive,
-                                isCommandEditMode: isCommandEditMode,
+                                isSortActive: isCommandSortActive,
+                                isEditMode: isCommandEditMode,
                                 onDeleteFolder: { path in
                                     folderToDelete = path
-                                    isDeletingCommandFolder = true
+                                    folderToDeleteSection = .commands
                                     showDeleteFolderDialog = true
                                 },
-                                commandRowBuilder: { cmd in
-                                    commandRow(for: cmd)
-                                }
+                                rowBuilder: { commandRow(for: $0) }
                             )
                         }
                     }
@@ -4042,14 +3791,14 @@ extension DropdownView {
             HStack(spacing: 10) {
                 Image(systemName: "terminal.fill")
                     .font(DS.mono(12))
-                    .foregroundColor(DS.ink)
+                    .foregroundColor(DS.accent(.blue))
                 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(cmd.name)
-                            .font(DS.mono(12, .medium))
+                            .font(DS.font(.subheadline, DS.mono(12, .medium)))
                             .fontWeight(.medium)
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.primary))
                             .lineLimit(1)
                         
                         if let tag = cmd.tag, !tag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -4061,8 +3810,8 @@ extension DropdownView {
                             }
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
-                            .background(DS.paper)
-                            .foregroundColor(DS.ink)
+                            .background(DS.color(Color.blue.opacity(0.15), DS.paper))
+                            .foregroundColor(DS.accent(.blue))
                             .cornerRadius(4)
                         }
                         
@@ -4075,15 +3824,15 @@ extension DropdownView {
                             }
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1.5)
-                            .background(DS.paper)
-                            .foregroundColor(DS.ink)
+                            .background(DS.color(Color.purple.opacity(0.18), DS.paper))
+                            .foregroundColor(DS.accent(.purple))
                             .cornerRadius(4)
                             .help("Executes silently in the background without launching Terminal")
                         }
                     }
                     Text(cmd.command)
-                        .font(DS.mono(9))
-                        .foregroundColor(DS.inkMuted)
+                        .font(DS.font(.system(size: 9, design: .monospaced), DS.mono(9)))
+                        .foregroundColor(DS.muted)
                         .lineLimit(1)
                 }
                 Spacer()
@@ -4101,14 +3850,14 @@ extension DropdownView {
                 HStack(spacing: 2) {
                     Button(action: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                            viewModel.moveCommandUp(id: cmd.id)
+                            viewModel.moveItem(id: cmd.id, by: -1, in: .commands)
                         }
                     }) {
                         Image(systemName: "chevron.up")
                             .font(DS.mono(9, .bold))
-                            .foregroundColor(cmdIdx > 0 ? DS.ink : DS.inkMuted.opacity(0.4))
+                            .foregroundColor(DS.color(cmdIdx > 0 ? .white : .secondary.opacity(0.3), cmdIdx > 0 ? DS.ink : DS.inkMuted.opacity(0.4)))
                             .padding(4)
-                            .background(cmdIdx > 0 ? DS.card : DS.paper)
+                            .background(DS.color(Color.white.opacity(cmdIdx > 0 ? 0.1 : 0.02), cmdIdx > 0 ? DS.card : DS.paper))
                             .cornerRadius(4)
                     }
                     .disabled(cmdIdx == 0)
@@ -4116,14 +3865,14 @@ extension DropdownView {
 
                     Button(action: {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                            viewModel.moveCommandDown(id: cmd.id)
+                            viewModel.moveItem(id: cmd.id, by: 1, in: .commands)
                         }
                     }) {
                         Image(systemName: "chevron.down")
                             .font(DS.mono(9, .bold))
-                            .foregroundColor(cmdIdx < groupCmds.count - 1 ? DS.ink : DS.inkMuted.opacity(0.4))
+                            .foregroundColor(DS.color(cmdIdx < groupCmds.count - 1 ? .white : .secondary.opacity(0.3), cmdIdx < groupCmds.count - 1 ? DS.ink : DS.inkMuted.opacity(0.4)))
                             .padding(4)
-                            .background(cmdIdx < groupCmds.count - 1 ? DS.card : DS.paper)
+                            .background(DS.color(Color.white.opacity(cmdIdx < groupCmds.count - 1 ? 0.1 : 0.02), cmdIdx < groupCmds.count - 1 ? DS.card : DS.paper))
                             .cornerRadius(4)
                     }
                     .disabled(cmdIdx == groupCmds.count - 1)
@@ -4136,8 +3885,8 @@ extension DropdownView {
                     viewModel.stopCustomCommand(id: cmd.id)
                 }) {
                     Image(systemName: "stop.circle.fill")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.ink)
+                        .font(DS.font(.caption2, DS.mono(10)))
+                        .foregroundColor(DS.accent(.orange.opacity(0.8)))
                 }
                 .buttonStyle(.plain)
                 .help("Stop this running command")
@@ -4157,8 +3906,8 @@ extension DropdownView {
                     }
                 }) {
                     Image(systemName: "pencil.circle.fill")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.ink)
+                        .font(DS.font(.caption2, DS.mono(10)))
+                        .foregroundColor(DS.accent(.blue.opacity(0.8)))
                 }
                 .buttonStyle(.plain)
                 .help("Edit command")
@@ -4169,16 +3918,16 @@ extension DropdownView {
                     showDeleteConfirmation = true
                 }) {
                     Image(systemName: "minus.circle.fill")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.ink)
+                        .font(DS.font(.caption2, DS.mono(10)))
+                        .foregroundColor(DS.accent(.red.opacity(0.7)))
                 }
                 .buttonStyle(.plain)
                 .help("Delete command")
             }
         }
         .padding(8)
-        .background(DS.paper)
-        .cornerRadius(6)
+        .background(DS.color(Color.white.opacity(0.03), DS.paper))
+        .cornerRadius(DS.radius)
     }
     
     // Quick Notes Section Builder
@@ -4212,7 +3961,7 @@ extension DropdownView {
                         .font(DS.mono(10, .bold))
                         .foregroundColor(DS.ink)
                         .padding(6)
-                        .background(DS.card)
+                        .background(DS.color(Color.white.opacity(0.12), DS.card))
                         .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
@@ -4237,10 +3986,10 @@ extension DropdownView {
                                     .font(DS.mono(9, .semibold))
                                     .lineLimit(1)
                             }
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.orange.opacity(0.9)))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
-                            .background(DS.paper)
+                            .background(DS.color(Color.orange.opacity(0.12), DS.paper))
                             .cornerRadius(4)
                             .fixedSize()
                         }
@@ -4272,10 +4021,10 @@ extension DropdownView {
                                     .lineLimit(1)
                             }
                         }
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(copiedNoteId == note.id ? .green : .white))
                         .padding(.vertical, 5)
                         .padding(.horizontal, 7)
-                        .background(DS.card)
+                        .background(DS.color(Color.white.opacity(0.12), DS.card))
                         .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -4289,9 +4038,9 @@ extension DropdownView {
                     }) {
                         Image(systemName: "trash.fill")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.red.opacity(0.85)))
                             .padding(6)
-                            .background(DS.paper)
+                            .background(DS.color(Color.red.opacity(0.15), DS.paper))
                             .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -4307,9 +4056,9 @@ extension DropdownView {
                         }) {
                             Image(systemName: "pencil")
                                 .font(DS.mono(10, .bold))
-                                .foregroundColor(DS.onInk)
+                                .foregroundColor(DS.onAccent)
                                 .padding(6)
-                                .background(DS.ink)
+                                .background(DS.accent(Color.blue))
                                 .cornerRadius(6)
                         }
                         .buttonStyle(.plain)
@@ -4330,10 +4079,10 @@ extension DropdownView {
                                     .font(DS.mono(11, .bold))
                                     .lineLimit(1)
                             }
-                            .foregroundColor(DS.onInk)
+                            .foregroundColor(DS.onAccent)
                             .padding(.vertical, 5)
                             .padding(.horizontal, 9)
-                            .background(newNoteTitle.isEmpty || newNoteContent.isEmpty ? DS.ink.opacity(0.35) : DS.ink)
+                            .background(DS.color(newNoteTitle.isEmpty || newNoteContent.isEmpty ? Color.blue.opacity(0.3) : Color.blue, newNoteTitle.isEmpty || newNoteContent.isEmpty ? DS.ink.opacity(0.35) : DS.ink))
                             .cornerRadius(6)
                         }
                         .buttonStyle(.plain)
@@ -4360,10 +4109,10 @@ extension DropdownView {
                                 .font(DS.mono(11, .bold))
                                 .lineLimit(1)
                         }
-                        .foregroundColor(DS.onInk)
+                        .foregroundColor(DS.onAccent)
                         .padding(.vertical, 5)
                         .padding(.horizontal, 9)
-                        .background(newNoteTitle.isEmpty || newNoteContent.isEmpty ? DS.ink.opacity(0.35) : DS.ink)
+                        .background(DS.color(newNoteTitle.isEmpty || newNoteContent.isEmpty ? Color.blue.opacity(0.3) : Color.blue, newNoteTitle.isEmpty || newNoteContent.isEmpty ? DS.ink.opacity(0.35) : DS.ink))
                         .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -4380,22 +4129,22 @@ extension DropdownView {
                         .font(DS.mono(12, .semibold))
                         .padding(.vertical, 6)
                         .padding(.horizontal, 8)
-                        .background(DS.paper)
+                        .background(DS.color(Color.white.opacity(0.06), DS.paper))
                         .cornerRadius(6)
                         .foregroundColor(DS.ink)
                     
                     HStack(spacing: 6) {
                         Image(systemName: "folder")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.orange.opacity(0.8)))
                         
                         TextField("Folder / Subfolder (e.g. Work/Projects)", text: $newNoteFolder)
                             .textFieldStyle(.plain)
                             .font(DS.mono(11))
                             .foregroundColor(DS.ink)
                         
-                        let folderTree = viewModel.getNoteFolderTree()
-                        let formattedFolders = viewModel.getFormattedFolderPaths(folderTree)
+                        let folderTree = viewModel.folderTree(in: .notes)
+                        let formattedFolders = FolderTree.menuEntries(folderTree)
                         if !formattedFolders.isEmpty {
                             Menu {
                                 ForEach(formattedFolders, id: \.path) { item in
@@ -4410,20 +4159,20 @@ extension DropdownView {
                                     Text("Select")
                                         .font(DS.mono(9, .semibold))
                                 }
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.orange))
                                 .padding(.vertical, 4)
                                 .padding(.horizontal, 6)
-                                .background(DS.paper)
+                                .background(DS.color(Color.white.opacity(0.06), DS.paper))
                                 .cornerRadius(5)
                             }
-                            .menuStyle(.borderlessButton)
+                            .dsMenuStyle()
                             .fixedSize()
                             .help("Choose from existing folders")
                         }
                     }
                     .padding(.vertical, 4)
                     .padding(.horizontal, 8)
-                    .background(DS.card)
+                    .background(DS.color(Color.white.opacity(0.04), DS.card))
                     .cornerRadius(6)
                 }
             }
@@ -4436,16 +4185,16 @@ extension DropdownView {
                         .font(DS.mono(12))
                         .foregroundColor(DS.ink)
                         .scrollContentBackground(.hidden)
-                        .background(DS.paper)
-                        .cornerRadius(6)
+                        .background(DS.color(Color.white.opacity(0.05), DS.paper))
+                        .cornerRadius(DS.radius)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(DS.border, lineWidth: DS.borderWidth)
+                            RoundedRectangle(cornerRadius: DS.radius)
+                                .stroke(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                         )
                     
                     if newNoteContent.isEmpty {
                         Text("Write your note content here...")
-                            .foregroundColor(DS.inkMuted.opacity(0.7))
+                            .foregroundColor(DS.color(.white.opacity(0.35), DS.inkMuted.opacity(0.7)))
                             .font(DS.mono(12))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 8)
@@ -4457,16 +4206,16 @@ extension DropdownView {
                 // READ-ONLY VIEWING MODE: Smooth native scrolling, selection & 0ms load time for huge files!
                 ZStack(alignment: .topLeading) {
                     ReadOnlyNoteTextView(text: newNoteContent)
-                        .background(DS.paper)
-                        .cornerRadius(6)
+                        .background(DS.color(Color.white.opacity(0.05), DS.paper))
+                        .cornerRadius(DS.radius)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(DS.border, lineWidth: DS.borderWidth)
+                            RoundedRectangle(cornerRadius: DS.radius)
+                                .stroke(DS.color(Color.white.opacity(0.08), DS.border), lineWidth: DS.borderWidth)
                         )
                     
                     if newNoteContent.isEmpty {
                         Text("No content in this note.")
-                            .foregroundColor(DS.inkMuted.opacity(0.7))
+                            .foregroundColor(DS.color(.white.opacity(0.35), DS.inkMuted.opacity(0.7)))
                             .font(DS.mono(12))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 8)
@@ -4478,11 +4227,11 @@ extension DropdownView {
         }
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(DS.card)
-        .cornerRadius(6)
+        .background(DS.color(Color.white.opacity(0.04), DS.card))
+        .cornerRadius(DS.size(10, 6))
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(DS.border, lineWidth: DS.borderWidth)
+            RoundedRectangle(cornerRadius: DS.size(10, 6))
+                .stroke(DS.color(Color.white.opacity(0.06), DS.border), lineWidth: DS.borderWidth)
         )
     }
     
@@ -4492,9 +4241,9 @@ extension DropdownView {
             // Header Bar: "Quick Notes" + "+ Add Note" button
             HStack {
                 Text("Saved Notes")
-                    .font(DS.mono(11))
+                    .font(DS.font(.caption, DS.mono(11)))
                     .fontWeight(.semibold)
-                    .foregroundColor(DS.inkMuted)
+                    .foregroundColor(DS.muted)
                     .padding(.leading, 2)
                 
                 Spacer()
@@ -4514,13 +4263,13 @@ extension DropdownView {
                         Image(systemName: "plus.circle.fill")
                             .font(DS.mono(11, .bold))
                         Text("Add Note")
-                            .font(DS.mono(10))
+                            .font(DS.font(.caption2, DS.mono(10)))
                             .fontWeight(.bold)
                     }
-                    .foregroundColor(DS.onInk)
+                    .foregroundColor(DS.onAccent)
                     .padding(.vertical, 5)
                     .padding(.horizontal, 10)
-                    .background(DS.ink)
+                    .background(DS.accent(Color.blue))
                     .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
@@ -4532,7 +4281,7 @@ extension DropdownView {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         TextField("Filter notes...", text: $noteSearchQuery)
                             .textFieldStyle(.plain)
                             .font(DS.mono(11))
@@ -4541,18 +4290,18 @@ extension DropdownView {
                             Button(action: { noteSearchQuery = "" }) {
                                 Image(systemName: "xmark.circle.fill")
                                     .font(DS.mono(10))
-                                    .foregroundColor(DS.inkMuted)
+                                    .foregroundColor(DS.muted)
                             }
                             .buttonStyle(.plain)
                         }
                     }
                     .padding(6)
-                    .background(DS.paper)
+                    .background(DS.color(Color.white.opacity(0.06), DS.paper))
                     .cornerRadius(6)
                     
                     Spacer()
                     
-                    let allNoteFolderPaths = getAllFolderPaths(from: viewModel.getNoteFolderTree())
+                    let allNoteFolderPaths = viewModel.folderTree(in: .notes).flatMap(\.allPaths)
                     let areAllNoteFoldersCollapsed = !allNoteFolderPaths.isEmpty && allNoteFolderPaths.allSatisfy { collapsedNotesFolders.contains($0) }
                     
                     if !allNoteFolderPaths.isEmpty {
@@ -4574,7 +4323,7 @@ extension DropdownView {
                             .foregroundColor(DS.ink)
                             .padding(.vertical, 4)
                             .padding(.horizontal, 6)
-                            .background(DS.card)
+                            .background(DS.color(Color.white.opacity(0.1), DS.card))
                             .cornerRadius(6)
                         }
                         .buttonStyle(.plain)
@@ -4591,15 +4340,12 @@ extension DropdownView {
                             Text(isNotesListEditMode ? "Done" : "Edit")
                                 .font(DS.mono(9, .bold))
                         }
-                        .foregroundColor(isNotesListEditMode ? DS.onInk : DS.ink)
+                        .foregroundColor(DS.color(.white, isNotesListEditMode ? DS.onInk : DS.ink))
                         .padding(.vertical, 4)
                         .padding(.horizontal, 8)
-                        .background(isNotesListEditMode ? DS.ink : DS.card)
-                        .cornerRadius(4)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(isNotesListEditMode ? DS.ink : DS.border, lineWidth: DS.borderWidth)
-                        )
+                        .background(DS.color(isNotesListEditMode ? Color.blue : Color.white.opacity(0.1), isNotesListEditMode ? DS.ink : DS.card))
+                        .cornerRadius(DS.size(6, 4))
+                        .dottedOutline(radius: 4, color: isNotesListEditMode ? DS.ink : DS.border)
                     }
                     .buttonStyle(.plain)
                     .help(isNotesListEditMode ? "Done editing" : "Edit notes")
@@ -4615,15 +4361,12 @@ extension DropdownView {
                             Text(isNoteSortActive ? "Done" : "Sort")
                                 .font(DS.mono(9, .bold))
                         }
-                        .foregroundColor(isNoteSortActive ? DS.onInk : DS.ink)
+                        .foregroundColor(DS.color(.white, isNoteSortActive ? DS.onInk : DS.ink))
                         .padding(.vertical, 4)
                         .padding(.horizontal, 8)
-                        .background(isNoteSortActive ? DS.ink : DS.card)
-                        .cornerRadius(4)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(isNoteSortActive ? DS.ink : DS.border, lineWidth: DS.borderWidth)
-                        )
+                        .background(DS.color(isNoteSortActive ? Color.blue : Color.white.opacity(0.1), isNoteSortActive ? DS.ink : DS.card))
+                        .cornerRadius(DS.size(6, 4))
+                        .dottedOutline(radius: 4, color: isNoteSortActive ? DS.ink : DS.border)
                     }
                     .buttonStyle(.plain)
                 }
@@ -4634,13 +4377,13 @@ extension DropdownView {
                 HStack {
                     Spacer()
                     Text("No notes saved yet. Click '+ Add Note' above!")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.inkMuted)
+                        .font(DS.font(.caption2, DS.mono(10)))
+                        .foregroundColor(DS.muted)
                         .padding(.vertical, 24)
                     Spacer()
                 }
-                .background(DS.paper)
-                .cornerRadius(6)
+                .background(DS.color(Color.white.opacity(0.02), DS.paper))
+                .cornerRadius(DS.size(10, 6))
             } else {
                 let filteredNotes = noteSearchQuery.isEmpty ? viewModel.quickNotes : viewModel.quickNotes.filter {
                     $0.title.localizedCaseInsensitiveContains(noteSearchQuery) ||
@@ -4652,13 +4395,13 @@ extension DropdownView {
                     HStack {
                         Spacer()
                         Text("No matching notes found.")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.inkMuted)
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.muted)
                             .padding(.vertical, 16)
                         Spacer()
                     }
                 } else {
-                    let folderTree = viewModel.getNoteFolderTree()
+                    let folderTree = viewModel.folderTree(in: .notes)
                     let uncategorized = filteredNotes.filter { $0.folder == nil || $0.folder?.isEmpty == true }
                     
                     VStack(alignment: .leading, spacing: 8) {
@@ -4673,21 +4416,21 @@ extension DropdownView {
                         
                         // Folder Tree Groupings
                         ForEach(folderTree) { rootNode in
-                            NoteFolderNodeView(
+                            FolderNodeView(
                                 viewModel: viewModel,
+                                section: .notes,
+                                items: viewModel.quickNotes,
                                 node: rootNode,
                                 level: 0,
-                                collapsedNotesFolders: $collapsedNotesFolders,
-                                isNoteSortActive: isNoteSortActive,
-                                isNotesListEditMode: isNotesListEditMode,
+                                collapsedFolders: $collapsedNotesFolders,
+                                isSortActive: isNoteSortActive,
+                                isEditMode: isNotesListEditMode,
                                 onDeleteFolder: { path in
                                     folderToDelete = path
-                                    isDeletingCommandFolder = false
+                                    folderToDeleteSection = .notes
                                     showDeleteFolderDialog = true
                                 },
-                                noteRowBuilder: { note in
-                                    noteRow(for: note)
-                                }
+                                rowBuilder: { noteRow(for: $0) }
                             )
                         }
                     }
@@ -4710,12 +4453,12 @@ extension DropdownView {
                 HStack(spacing: 8) {
                     Image(systemName: "doc.text.fill")
                         .font(DS.mono(13))
-                        .foregroundColor(DS.ink)
+                        .foregroundColor(DS.accent(.blue.opacity(0.85)))
                     
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Text(note.title)
-                                .font(DS.mono(12, .medium))
+                                .font(DS.font(.subheadline, DS.mono(12, .medium)))
                                 .fontWeight(.semibold)
                                 .foregroundColor(DS.ink)
                                 .lineLimit(1)
@@ -4723,17 +4466,17 @@ extension DropdownView {
                             if let folder = note.folder, !folder.isEmpty {
                                 Text(folder)
                                     .font(DS.mono(9, .medium))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(.orange.opacity(0.9)))
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 1)
-                                    .background(DS.paper)
+                                    .background(DS.color(Color.orange.opacity(0.12), DS.paper))
                                     .cornerRadius(4)
                             }
                         }
                         
                         Text(note.dateCreated.formatted(date: .abbreviated, time: .shortened))
                             .font(DS.mono(9))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                     }
                     
                     Spacer()
@@ -4750,14 +4493,14 @@ extension DropdownView {
                     HStack(spacing: 2) {
                         Button(action: {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                viewModel.moveNoteUp(id: note.id)
+                                viewModel.moveItem(id: note.id, by: -1, in: .notes)
                             }
                         }) {
                             Image(systemName: "chevron.up")
                                 .font(DS.mono(9, .bold))
-                                .foregroundColor(noteIdx > 0 ? DS.ink : DS.inkMuted.opacity(0.4))
+                                .foregroundColor(DS.color(noteIdx > 0 ? .white : .secondary.opacity(0.3), noteIdx > 0 ? DS.ink : DS.inkMuted.opacity(0.4)))
                                 .padding(4)
-                                .background(noteIdx > 0 ? DS.card : DS.paper)
+                                .background(DS.color(Color.white.opacity(noteIdx > 0 ? 0.1 : 0.02), noteIdx > 0 ? DS.card : DS.paper))
                                 .cornerRadius(4)
                         }
                         .disabled(noteIdx == 0)
@@ -4765,14 +4508,14 @@ extension DropdownView {
 
                         Button(action: {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                viewModel.moveNoteDown(id: note.id)
+                                viewModel.moveItem(id: note.id, by: 1, in: .notes)
                             }
                         }) {
                             Image(systemName: "chevron.down")
                                 .font(DS.mono(9, .bold))
-                                .foregroundColor(noteIdx < groupNotes.count - 1 ? DS.ink : DS.inkMuted.opacity(0.4))
+                                .foregroundColor(DS.color(noteIdx < groupNotes.count - 1 ? .white : .secondary.opacity(0.3), noteIdx < groupNotes.count - 1 ? DS.ink : DS.inkMuted.opacity(0.4)))
                                 .padding(4)
-                                .background(noteIdx < groupNotes.count - 1 ? DS.card : DS.paper)
+                                .background(DS.color(Color.white.opacity(noteIdx < groupNotes.count - 1 ? 0.1 : 0.02), noteIdx < groupNotes.count - 1 ? DS.card : DS.paper))
                                 .cornerRadius(4)
                         }
                         .disabled(noteIdx == groupNotes.count - 1)
@@ -4798,16 +4541,16 @@ extension DropdownView {
                     HStack(spacing: 3) {
                         Image(systemName: copiedNoteId == note.id ? "checkmark.circle.fill" : "doc.on.doc")
                             .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(copiedNoteId == note.id ? .green : .blue.opacity(0.85)))
                         if copiedNoteId == note.id {
                             Text("Copied")
                                 .font(DS.mono(9, .bold))
-                                .foregroundColor(DS.ink)
+                                .foregroundColor(DS.accent(.green))
                         }
                     }
                     .padding(.vertical, 4)
                     .padding(.horizontal, 6)
-                    .background(DS.paper)
+                    .background(DS.color(Color.white.opacity(0.06), DS.paper))
                     .cornerRadius(5)
                 }
                 .buttonStyle(.plain)
@@ -4824,8 +4567,8 @@ extension DropdownView {
                         isNoteEditingMode = true
                     }) {
                         Image(systemName: "pencil.circle.fill")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.accent(.blue.opacity(0.8)))
                     }
                     .buttonStyle(.plain)
                     .help("Edit note")
@@ -4836,8 +4579,8 @@ extension DropdownView {
                         showNoteDeleteConfirmation = true
                     }) {
                         Image(systemName: "minus.circle.fill")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
+                            .font(DS.font(.caption2, DS.mono(10)))
+                            .foregroundColor(DS.accent(.red.opacity(0.7)))
                     }
                     .buttonStyle(.plain)
                     .help("Delete note")
@@ -4845,915 +4588,37 @@ extension DropdownView {
             }
         }
         .padding(8)
-        .background(DS.card)
-        .cornerRadius(6)
+        .background(DS.color(Color.white.opacity(0.04), DS.card))
+        .cornerRadius(DS.radius)
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
-                .stroke(DS.border, lineWidth: DS.borderWidth)
+            RoundedRectangle(cornerRadius: DS.radius)
+                .stroke(DS.color(Color.white.opacity(0.06), DS.border), lineWidth: DS.borderWidth)
         )
     }
     
-    // MARK: - AI Chat UI Section
-    
-    /// Extracted thread picker menu to avoid SwiftUI type-checker timeout from inline 'let' bindings
-    @ViewBuilder private var threadMenuContent: some View {
-        let uncategorized = viewModel.chatThreads.filter { $0.folder == nil || $0.folder?.isEmpty == true }
-        ForEach(uncategorized) { thread in
-            Button(action: { viewModel.selectChatThread(id: thread.id) }) {
-                HStack {
-                    Text(thread.title)
-                    if thread.id == viewModel.selectedThreadId { Image(systemName: "checkmark") }
-                }
-            }
-        }
-        let folders = Array(Set(viewModel.chatThreads.compactMap { $0.folder })).sorted()
-        if !folders.isEmpty { Divider() }
-        ForEach(folders, id: \.self) { folder in
-            let folderThreads = viewModel.chatThreads.filter { $0.folder == folder }
-            Menu(folder) {
-                ForEach(folderThreads) { thread in
-                    Button(action: { viewModel.selectChatThread(id: thread.id) }) {
-                        HStack {
-                            Text(thread.title)
-                            if thread.id == viewModel.selectedThreadId { Image(systemName: "checkmark") }
-                        }
-                    }
-                }
-            }
-        }
-        Divider()
-        Button(action: { viewModel.createNewChatThread() }) {
-            Label("New Chat", systemImage: "plus")
-        }
-    }
-    
-    /// Popover dialog for renaming or moving a chat thread to an existing or new folder
-    @ViewBuilder private func editThreadDialog(selectedId: UUID) -> some View {
-        let existingFolders = viewModel.existingChatFolders
-        VStack(alignment: .leading, spacing: 9) {
-            Text("Edit Chat Thread")
-                .font(DS.mono(11))
-                .fontWeight(.bold)
-            
-            // Thread Title Field
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Title")
-                    .font(DS.mono(9.5, .medium))
-                    .foregroundColor(DS.inkMuted)
-                
-                TextField("Thread Title", text: $newThreadTitleInput)
-                    .textFieldStyle(.plain)
-                    .padding(6)
-                    .background(DS.card)
-                    .cornerRadius(4)
-                    .font(DS.mono(11))
-            }
-            
-            // Folder Field
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Folder")
-                        .font(DS.mono(9.5, .medium))
-                        .foregroundColor(DS.inkMuted)
-                    
-                    Spacer()
-                    
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.15)) {
-                            isCreatingNewChatFolder.toggle()
-                            if isCreatingNewChatFolder {
-                                newThreadFolderInput = ""
-                            }
-                        }
-                    }) {
-                        HStack(spacing: 3) {
-                            Image(systemName: isCreatingNewChatFolder ? "list.bullet" : "folder.badge.plus")
-                                .font(DS.mono(8))
-                            Text(isCreatingNewChatFolder ? "Choose Existing" : "+ New Folder")
-                                .font(DS.mono(9.5, .medium))
-                        }
-                        .foregroundColor(DS.ink)
-                    }
-                    .buttonStyle(.plain)
-                }
-                
-                if isCreatingNewChatFolder {
-                    HStack(spacing: 4) {
-                        Image(systemName: "folder.badge.plus")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
-                        
-                        TextField("New folder name...", text: $newThreadFolderInput)
-                            .textFieldStyle(.plain)
-                            .font(DS.mono(11))
-                        
-                        if !newThreadFolderInput.isEmpty {
-                            Button(action: { newThreadFolderInput = "" }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(DS.mono(9))
-                                    .foregroundColor(DS.inkMuted)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(6)
-                    .background(DS.card)
-                    .cornerRadius(4)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 4)
-                            .stroke(DS.ink, lineWidth: DS.borderWidth)
-                    )
-                } else {
-                    Menu {
-                        Button(action: {
-                            newThreadFolderInput = ""
-                        }) {
-                            HStack {
-                                Text("No Folder (Uncategorized)")
-                                if newThreadFolderInput.isEmpty {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
-                        }
-                        
-                        if !existingFolders.isEmpty {
-                            Divider()
-                            ForEach(existingFolders, id: \.self) { folder in
-                                Button(action: {
-                                    newThreadFolderInput = folder
-                                }) {
-                                    HStack {
-                                        Text(folder)
-                                        if newThreadFolderInput == folder {
-                                            Image(systemName: "checkmark")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        
-                        Divider()
-                        Button(action: {
-                            withAnimation {
-                                isCreatingNewChatFolder = true
-                                newThreadFolderInput = ""
-                            }
-                        }) {
-                            Label("Create New Folder...", systemImage: "folder.badge.plus")
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: newThreadFolderInput.isEmpty ? "folder.badge.minus" : "folder.fill")
-                                .font(DS.mono(10))
-                                .foregroundColor(newThreadFolderInput.isEmpty ? DS.inkMuted : DS.ink)
-                            
-                            Text(newThreadFolderInput.isEmpty ? "No Folder (Uncategorized)" : newThreadFolderInput)
-                                .font(DS.mono(11))
-                                .foregroundColor(newThreadFolderInput.isEmpty ? DS.inkMuted : DS.ink)
-                                .lineLimit(1)
-                            
-                            Spacer()
-                            
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(DS.mono(8))
-                                .foregroundColor(DS.inkMuted)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(DS.card)
-                        .cornerRadius(4)
-                    }
-                    .menuStyle(.borderlessButton)
-                }
-            }
-            
-            HStack {
-                Button("Cancel") {
-                    showEditThreadDialog = false
-                    isChatInputFocused = true
-                }
-                .buttonStyle(.borderless)
-                .font(DS.mono(10))
-                
-                Spacer()
-                
-                Button("Save") {
-                    viewModel.updateChatThread(id: selectedId, title: newThreadTitleInput, folder: newThreadFolderInput)
-                    showEditThreadDialog = false
-                    isChatInputFocused = true
-                }
-                .buttonStyle(.borderedProminent)
-                .font(DS.mono(10))
-                .disabled(newThreadTitleInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }
-        .padding(10)
-        .frame(width: 215)
-    }
-    
-    private var aiChatSection: some View {
-        VStack(spacing: 8) {
-            // Thread Selection Control & Model Selection
-            HStack(spacing: 6) {
-                Menu {
-                    threadMenuContent
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "bubble.left.and.bubble.right")
-                            .font(DS.mono(10))
-                        Text(viewModel.selectedThread?.title ?? "No Chat Selected")
-                            .font(DS.mono(11, .semibold))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .frame(maxWidth: 104, alignment: .leading)
-                        Image(systemName: "chevron.down")
-                            .font(DS.mono(8))
-                    }
-                    .foregroundColor(DS.ink)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(DS.paper)
-                    .cornerRadius(6)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-                    )
-                }
-                .menuStyle(.borderlessButton)
-                
-                Menu {
-                    // Actions on current selected model
-                    if !viewModel.selectedModel.isEmpty {
-                        let isFav = viewModel.favoriteModels.contains(viewModel.selectedModel)
-                        Button(action: {
-                            viewModel.toggleFavorite(viewModel.selectedModel)
-                        }) {
-                            Label(isFav ? "Remove Current from Favorites" : "Add Current to Favorites", systemImage: isFav ? "star.slash" : "star")
-                        }
-                    }
-                    
-                    Button(action: {
-                        showAllModels.toggle()
-                    }) {
-                        Label(showAllModels ? "Show Favorites Only" : "See All Models", systemImage: showAllModels ? "star.circle" : "list.bullet")
-                    }
-                    
-                    Divider()
-                    
-                    if showAllModels || viewModel.favoriteModels.isEmpty {
-                        let providers = Array(Set(viewModel.availableModels.compactMap { $0.components(separatedBy: "/").first })).sorted()
-                        if providers.isEmpty {
-                            Button("No Models Found") {}
-                                .disabled(true)
-                        } else {
-                            ForEach(providers, id: \.self) { provider in
-                                let displayTitle: String = {
-                                    switch provider.lowercased() {
-                                    case "antigravity", "agy": return "Antigravity (agy)"
-                                    case "codex": return "Codex"
-                                    case "opencode": return "Opencode"
-                                    default: return provider.capitalized
-                                    }
-                                }()
-                                Section(header: Text(displayTitle)) {
-                                    let providerModels = viewModel.availableModels.filter { $0.hasPrefix(provider + "/") }
-                                    ForEach(providerModels, id: \.self) { model in
-                                        let isFav = viewModel.favoriteModels.contains(model)
-                                        let isSelected = (model == viewModel.selectedModel ||
-                                                          model.hasSuffix("/" + viewModel.selectedModel) ||
-                                                          viewModel.selectedModel.hasSuffix("/" + model))
-                                        let cleanName = model.components(separatedBy: "/").last ?? model
-                                        let title = isSelected ? "✓  \(cleanName)" : "    \(cleanName)"
-                                        let starBadge = isFav ? "  ★" : ""
-                                        
-                                        Button(action: {
-                                            viewModel.changeSelectedModel(model)
-                                        }) {
-                                            Label("\(title)\(starBadge)", systemImage: isSelected ? "checkmark" : (isFav ? "star.fill" : ""))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        // Favorites section
-                        Section("Favorite Models") {
-                            ForEach(viewModel.favoriteModels, id: \.self) { model in
-                                let isSelected = (model == viewModel.selectedModel ||
-                                                  model.hasSuffix("/" + viewModel.selectedModel) ||
-                                                  viewModel.selectedModel.hasSuffix("/" + model))
-                                let cleanName = model.components(separatedBy: "/").last ?? model
-                                let title = isSelected ? "✓  \(cleanName)" : "    \(cleanName)"
-                                Button(action: {
-                                    viewModel.changeSelectedModel(model)
-                                }) {
-                                    Label("\(title)  ★", systemImage: isSelected ? "checkmark" : "star.fill")
-                                }
-                            }
-                        }
-                    }
-                } label: {
-                    Image(systemName: "cpu")
-                        .font(DS.mono(10))
-                        .foregroundColor(DS.ink)
-                        .padding(6)
-                        .background(DS.paper)
-                        .cornerRadius(6)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-                        )
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                
-                Spacer()
-                
-                HStack(spacing: 6) {
-                    // Attachment Icon Button (Paperclip)
-                    let attachments = viewModel.selectedThread?.allAttachments ?? []
-                    let hasAttachment = !attachments.isEmpty
-                    HStack(spacing: 0) {
-                        Button(action: {
-                            viewModel.selectDirectoryForActiveThread()
-                        }) {
-                            HStack(spacing: 3) {
-                                Image(systemName: hasAttachment ? "paperclip.circle.fill" : "paperclip")
-                                    .font(DS.mono(10))
-                                    .foregroundColor(DS.ink)
-                                if attachments.count > 1 {
-                                    Text("\(attachments.count)")
-                                        .font(DS.mono(9, .bold))
-                                        .foregroundColor(DS.ink)
-                                }
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 6)
-                        }
-                        .buttonStyle(.plain)
-                        .help(hasAttachment ? "\(attachments.count) attached item(s) (Click to add more)" : "Attach file/folder context for AI")
-                        
-                        if hasAttachment {
-                            Rectangle()
-                                .fill(DS.border)
-                                .frame(width: 1, height: 12)
-                            
-                            Button(action: {
-                                if attachments.count == 1 {
-                                    withAnimation(.easeInOut(duration: 0.2)) {
-                                        viewModel.detachDirectoryFromActiveThread()
-                                    }
-                                } else {
-                                    showRemoveAttachmentPopover = true
-                                }
-                            }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(DS.mono(9))
-                                    .foregroundColor(DS.ink)
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 6)
-                            }
-                            .buttonStyle(.plain)
-                            .help(attachments.count == 1 ? "Remove attached AI context" : "Manage and remove attached AI context items")
-                            .transition(.scale.combined(with: .opacity))
-                            .popover(isPresented: $showRemoveAttachmentPopover, arrowEdge: .bottom) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text("Attached Context Items")
-                                        .font(DS.mono(11))
-                                        .fontWeight(.bold)
-                                    
-                                    Divider()
-                                    
-                                    ForEach(attachments, id: \.self) { path in
-                                        HStack(spacing: 6) {
-                                            Image(systemName: (try? FileManager.default.attributesOfItem(atPath: path)[.type] as? FileAttributeType == .typeDirectory) ?? false ? "folder.fill" : "doc.fill")
-                                                .font(DS.mono(10))
-                                                .foregroundColor(DS.ink)
-                                            
-                                            Text(URL(fileURLWithPath: path).lastPathComponent)
-                                                .font(DS.mono(11))
-                                                .lineLimit(1)
-                                            
-                                            Spacer()
-                                            
-                                            Button(action: {
-                                                viewModel.removeSpecificAttachmentFromActiveThread(path)
-                                                if (viewModel.selectedThread?.allAttachments.isEmpty ?? true) {
-                                                    showRemoveAttachmentPopover = false
-                                                }
-                                            }) {
-                                                Image(systemName: "xmark")
-                                                    .font(DS.mono(9, .bold))
-                                                    .foregroundColor(DS.ink)
-                                            }
-                                            .buttonStyle(.plain)
-                                            .help("Remove \(URL(fileURLWithPath: path).lastPathComponent)")
-                                        }
-                                        .padding(.vertical, 2)
-                                    }
-                                    
-                                    Divider()
-                                    
-                                    Button(action: {
-                                        viewModel.detachDirectoryFromActiveThread()
-                                        showRemoveAttachmentPopover = false
-                                    }) {
-                                        HStack {
-                                            Image(systemName: "trash")
-                                                .font(DS.mono(9))
-                                            Text("Remove All")
-                                                .font(DS.mono(10))
-                                        }
-                                        .foregroundColor(DS.ink)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                                .padding(10)
-                                .frame(width: 220)
-                            }
-                        }
-                    }
-                    .background(DS.paper)
-                    .cornerRadius(6)
-                    
-                    // System Actions Toggle Button
-                    Button(action: {
-                        viewModel.allowAiSystemActions.toggle()
-                        UserDefaults.standard.set(viewModel.allowAiSystemActions, forKey: "AIAllowSystemActions")
-                    }) {
-                        Image(systemName: viewModel.allowAiSystemActions ? "shield.slash.fill" : "shield.fill")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
-                            .padding(6)
-                            .background(DS.paper)
-                            .cornerRadius(6)
-                    }
-                    .buttonStyle(.plain)
-                    .help(viewModel.allowAiSystemActions ? "System Actions: Allowed (Dangerous)" : "System Actions: Blocked (Safe)")
-                    
-                    // Open in Terminal Button
-                    Button(action: {
-                        viewModel.openActiveThreadInTerminal()
-                    }) {
-                        Image(systemName: "terminal")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
-                            .padding(6)
-                            .background(DS.paper)
-                            .cornerRadius(6)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Continue this chat session interactively in macOS Terminal")
-                    
-                    // Edit Thread details button
-                    if let selectedId = viewModel.selectedThreadId {
-                        Button(action: {
-                            if let thread = viewModel.selectedThread {
-                                newThreadTitleInput = thread.title
-                                newThreadFolderInput = thread.folder ?? ""
-                                isCreatingNewChatFolder = false
-                                isChatInputFocused = false
-                                showEditThreadDialog = true
-                            }
-                        }) {
-                            Image(systemName: "pencil")
-                                .font(DS.mono(10))
-                                .foregroundColor(DS.ink)
-                                .padding(6)
-                                .background(DS.paper)
-                                .cornerRadius(6)
-                        }
-                        .buttonStyle(.plain)
-                        .help("Rename or move this chat thread")
-                        .popover(isPresented: $showEditThreadDialog, arrowEdge: .bottom) {
-                            editThreadDialog(selectedId: selectedId)
-                        }
-                    }
-                    
-                    // Delete Active Thread Button
-                    if let selectedId = viewModel.selectedThreadId {
-                        Button(action: {
-                            viewModel.deleteChatThread(id: selectedId)
-                        }) {
-                            Image(systemName: "trash")
-                                .font(DS.mono(10))
-                                .foregroundColor(DS.ink)
-                                .padding(6)
-                                .background(DS.paper)
-                                .cornerRadius(6)
-                        }
-                        .buttonStyle(.plain)
-                        .help("Delete this chat thread")
-                    }
-                }
-            }
-            .padding(.bottom, 4)
-            
-            let messages = viewModel.selectedThread?.messages ?? []
-            
-            // Chat history area
-            if messages.isEmpty {
-                VStack(spacing: 12) {
-                    Spacer()
-                    Image(systemName: "cpu.fill")
-                        .font(DS.mono(32))
-                        .foregroundColor(DS.ink)
-                    Text("Chat with AI")
-                        .font(DS.mono(12, .medium))
-                        .fontWeight(.bold)
-                    Text("This interface runs your queries through multi-agent CLI engines (opencode, codex, antigravity) on your Mac.")
-                        .font(DS.mono(11))
-                        .foregroundColor(DS.inkMuted)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                    
-                    let activeModel = viewModel.selectedModel
-                    let isCodexSelected = activeModel.hasPrefix("codex/") || activeModel == "codex"
-                    let isAntigravitySelected = activeModel.hasPrefix("antigravity/") || activeModel == "antigravity" || activeModel.hasPrefix("agy/") || activeModel == "agy"
-                    let isOpencodeSelected = activeModel.hasPrefix("opencode/") || activeModel == "opencode"
-                    
-                    let isMissingSelectedCLI = (isCodexSelected && !viewModel.isCodexInstalled) ||
-                                              (isAntigravitySelected && !viewModel.isAntigravityInstalled) ||
-                                              (isOpencodeSelected && !viewModel.isOpencodeInstalled)
-                    
-                    if isMissingSelectedCLI {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(DS.ink)
-                                    .font(DS.mono(10))
-                                Text(isCodexSelected ? "codex CLI not detected" : (isAntigravitySelected ? "antigravity CLI not detected" : "opencode CLI not detected"))
-                                    .font(DS.mono(10, .bold))
-                                    .foregroundColor(DS.ink)
-                            }
-                            Text("To query models with this provider, install the CLI agent by running:")
-                                .font(DS.mono(9))
-                                .foregroundColor(DS.ink)
-                            Text(isCodexSelected ? "npm i -g @openai/codex-cli" : (isAntigravitySelected ? "curl -sSL https://antigravity.ai/install.sh" : "brew install opencode"))
-                                .font(DS.mono(9))
-                                .padding(4)
-                                .background(DS.paper)
-                                .cornerRadius(4)
-                                .foregroundColor(DS.ink)
-                        }
-                        .padding(10)
-                        .background(DS.paper)
-                        .cornerRadius(6)
-                        .padding(.top, 10)
-                    }
-                    Spacer()
-                }
-                .frame(maxHeight: .infinity)
-            } else {
-                // Messages log
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(spacing: 10) {
-                            ForEach(messages) { msg in
-                                ChatBubble(message: msg) {
-                                    NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(msg.text, forType: .string)
-                                }
-                                .id(msg.id)
-                            }
-                            
-                            // Add a loading bubble if responding
-                            if viewModel.isAiResponding {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        HStack(spacing: 4) {
-                                            DotLoadingView()
-                                        }
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                        .background(DS.paper)
-                                        .cornerRadius(6)
-                                    }
-                                    Spacer()
-                                }
-                                .id("loading_bubble")
-                            }
-                        }
-                        .padding(.vertical, 4)
-                    }
-                    .frame(maxHeight: .infinity)
-                    .onChange(of: viewModel.selectedThread?.messages) { _ in
-                        scrollToBottom(proxy: proxy)
-                    }
-                    .onChange(of: viewModel.isAiResponding) { newValue in
-                        if newValue {
-                            scrollToBottom(proxy: proxy)
-                        }
-                    }
-                    .onAppear {
-                        scrollToBottom(proxy: proxy)
-                    }
-                }
-            }
-            
-            // Visual Attachment Chips Bar
-            let currentAttachments = viewModel.selectedThread?.allAttachments ?? []
-            if !currentAttachments.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(currentAttachments, id: \.self) { path in
-                            HStack(spacing: 4) {
-                                Image(systemName: (try? FileManager.default.attributesOfItem(atPath: path)[.type] as? FileAttributeType == .typeDirectory) ?? false ? "folder.fill" : "doc.fill")
-                                    .font(DS.mono(9))
-                                    .foregroundColor(DS.ink)
-                                
-                                Text(URL(fileURLWithPath: path).lastPathComponent)
-                                    .font(DS.mono(10, .medium))
-                                    .foregroundColor(DS.ink)
-                                    .lineLimit(1)
-                                
-                                Button(action: {
-                                    withAnimation(.easeInOut(duration: 0.15)) {
-                                        viewModel.removeSpecificAttachmentFromActiveThread(path)
-                                    }
-                                }) {
-                                    Image(systemName: "xmark")
-                                        .font(DS.mono(8, .bold))
-                                        .foregroundColor(DS.ink)
-                                }
-                                .buttonStyle(.plain)
-                                .help("Remove \(URL(fileURLWithPath: path).lastPathComponent)")
-                            }
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(DS.paper)
-                            .cornerRadius(5)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 5)
-                                    .stroke(DS.ink, lineWidth: 1)
-                            )
-                        }
-                    }
-                    .padding(.horizontal, 2)
-                }
-                .frame(height: 22)
-            }
-            
-            // Input Bar & Stop Control
-            HStack(spacing: 8) {
-                MacChatInputTextView(
-                    text: $chatInputText,
-                    isFocused: $isChatInputFocused,
-                    isDisabled: viewModel.isAiResponding,
-                    isPopoverActive: showEditThreadDialog,
-                    onCommit: {
-                        submitChatMessage()
-                    }
-                )
-                .frame(height: 32)
-                .padding(.horizontal, 6)
-                .background(DS.card)
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-                )
-                
-                if viewModel.isAiResponding {
-                    // STOP AI Button
-                    Button(action: {
-                        viewModel.stopAiMessageQuery()
-                    }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "stop.fill")
-                                .font(DS.mono(9, .bold))
-                            Text("Stop AI")
-                                .font(DS.mono(10, .semibold))
-                        }
-                        .foregroundColor(DS.onInk)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 8)
-                        .background(DS.ink)
-                        .cornerRadius(6)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Stop current AI generation")
-                } else {
-                    Button(action: {
-                        submitChatMessage()
-                    }) {
-                        Image(systemName: "paperplane.fill")
-                            .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
-                            .padding(7)
-                            .background(DS.card)
-                            .cornerRadius(6)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(chatInputText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                
-                // Clear button (always available, but disabled if responding)
-                if !messages.isEmpty && !viewModel.isAiResponding {
-                    Button(action: {
-                        viewModel.clearChatHistory()
-                    }) {
-                        Image(systemName: "clear")
-                            .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
-                            .padding(7)
-                            .background(DS.card)
-                            .cornerRadius(6)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Clear active chat messages")
-                }
-            }
-            .onChange(of: viewModel.isAiResponding) { isResponding in
-                if !isResponding {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                        isChatInputFocused = true
-                    }
-                }
-            }
-            .padding(.top, 4)
-        }
-        .onDrop(of: ["public.file-url"], isTargeted: $isDraggingFolderOver) { providers in
-            guard let provider = providers.first else { return false }
-            _ = provider.loadObject(ofClass: URL.self) { url, error in
-                if let url = url {
-                    DispatchQueue.main.async {
-                        viewModel.attachDirectoryToActiveThread(url.path)
-                    }
-                }
-            }
-            return true
-        }
-        .overlay(dragFolderOverlayView)
-        .animation(.easeInOut, value: isDraggingFolderOver)
-    }
-    
-    @ViewBuilder
-    private var dragFolderOverlayView: some View {
-        if isDraggingFolderOver {
-            ZStack {
-                DS.ink.opacity(0.08)
-                
-                VStack(spacing: 8) {
-                    Image(systemName: "folder.badge.plus")
-                        .font(DS.mono(28))
-                        .foregroundColor(DS.onInk)
-                    Text("Drop folder to attach context")
-                        .font(DS.mono(11, .bold))
-                        .foregroundColor(DS.onInk)
-                }
-                .padding(20)
-                .background(DS.ink)
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-                )
-                .dsHardShadow(4)
-            }
-            .transition(.opacity)
-        }
-    }
-    
-    private func submitChatMessage() {
-        let trimmed = chatInputText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        
-        viewModel.sendChatMessage(trimmed)
-        
-        // Clear input text and retain focus for next message
-        DispatchQueue.main.async {
-            self.chatInputText = ""
-            self.isChatInputFocused = true
-        }
-    }
-    
-    private func scrollToBottom(proxy: ScrollViewProxy) {
-        DispatchQueue.main.async {
-            withAnimation(.easeOut(duration: 0.25)) {
-                if viewModel.isAiResponding {
-                    proxy.scrollTo("loading_bubble", anchor: .bottom)
-                } else if let last = viewModel.selectedThread?.messages.last {
-                    proxy.scrollTo(last.id, anchor: .bottom)
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Dot Loading View
-struct DotLoadingView: View {
-    @State private var isAnimating = false
-    
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<3) { index in
-                Circle()
-                    .fill(DS.inkMuted)
-                    .frame(width: 4, height: 4)
-                    .scaleEffect(isAnimating ? 1.0 : 0.4)
-                    .animation(
-                        Animation.easeInOut(duration: 0.6)
-                            .repeatForever()
-                            .delay(Double(index) * 0.2),
-                        value: isAnimating
-                    )
-            }
-        }
-        .onAppear {
-            isAnimating = true
-        }
-    }
-}
-
-// MARK: - Chat Bubble View
-struct ChatBubble: View {
-    let message: ChatMessage
-    let onCopy: () -> Void
-    @State private var showCopied = false
-    
-    var body: some View {
-        HStack {
-            if message.isUser {
-                Spacer(minLength: 40)
-            }
-            
-            VStack(alignment: message.isUser ? .trailing : .leading, spacing: 3) {
-                Text(message.text)
-                    .font(DS.mono(11, message.isUser ? .semibold : .regular))
-                    .foregroundColor(message.isUser ? DS.onInk : DS.ink)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(message.isUser ? DS.ink : DS.card)
-                    .cornerRadius(6)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .strokeBorder(message.isUser ? DS.ink : DS.border, lineWidth: DS.borderWidth)
-                    )
-                    .textSelection(.enabled)
-                
-                HStack(spacing: 6) {
-                    Text(formatTime(message.timestamp))
-                        .font(DS.mono(8))
-                        .foregroundColor(DS.inkMuted)
-                    
-                    Button(action: {
-                        onCopy()
-                        showCopied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            showCopied = false
-                        }
-                    }) {
-                        Image(systemName: showCopied ? "checkmark" : "doc.on.doc")
-                            .font(DS.mono(8))
-                            .foregroundColor(DS.ink)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.horizontal, 4)
-            }
-            
-            if !message.isUser {
-                Spacer(minLength: 40)
-            }
-        }
-    }
-    
-    private func formatTime(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        return formatter.string(from: date)
-    }
 }
 
 // MARK: - Nested Folder Tree View Helpers
 
-private func getAllFolderPaths(from nodes: [FolderNode]) -> [String] {
-    var result: [String] = []
-    for n in nodes {
-        result.append(n.fullPath)
-        result.append(contentsOf: getAllFolderPaths(from: n.subfolders))
-    }
-    return result
-}
-
-struct CommandFolderNodeView<CommandRow: View>: View {
-    @ObservedObject var viewModel: StorageViewModel
+/// A folder of commands or notes, with its subfolders
+struct FolderNodeView<Item: FolderItem, Row: View>: View {
+    let viewModel: StorageViewModel
+    let section: StorageViewModel.FolderSection
+    let items: [Item]
     let node: FolderNode
     let level: Int
     @Binding var collapsedFolders: Set<String>
-    let isCommandSortActive: Bool
-    var isCommandEditMode: Bool = false
+    let isSortActive: Bool
+    let isEditMode: Bool
     let onDeleteFolder: (String) -> Void
-    let commandRowBuilder: (TerminalCommand) -> CommandRow
+    let rowBuilder: (Item) -> Row
     
     @State private var isDropTargeted = false
+    
+    private var folderColor: Color { section == .commands ? .yellow : .orange }
 
     var body: some View {
         let isCollapsed = collapsedFolders.contains(node.fullPath)
-        let folderCmds = viewModel.customCommands.filter { $0.folder == node.fullPath }
-        let totalCount = countTotalItems(node)
 
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
@@ -5769,56 +4634,56 @@ struct CommandFolderNodeView<CommandRow: View>: View {
                     HStack(spacing: 6) {
                         Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
                             .font(DS.mono(9, .bold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         
                         Image(systemName: "folder.fill")
                             .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(folderColor.opacity(0.85)))
                         
                         Text(node.name)
-                            .font(DS.mono(11))
+                            .font(DS.font(.caption, DS.mono(11)))
                             .fontWeight(.bold)
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                         
                         Spacer()
                         
-                        Text("\(totalCount)")
+                        Text("\(node.itemCount(in: items))")
                             .font(DS.mono(9, .semibold))
-                            .foregroundColor(DS.inkMuted)
+                            .foregroundColor(DS.muted)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(DS.card)
+                            .background(DS.color(Color.white.opacity(0.08), DS.card))
                             .cornerRadius(4)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 
-                if isCommandEditMode {
+                if isEditMode {
                     Button(action: {
                         onDeleteFolder(node.fullPath)
                     }) {
                         Image(systemName: "minus.circle.fill")
                             .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
+                            .foregroundColor(DS.accent(.red.opacity(0.8)))
                     }
                     .buttonStyle(.plain)
                     .help("Delete folder '\(node.name)'")
                 }
                 
-                if isCommandSortActive {
+                if isSortActive {
                     HStack(spacing: 2) {
                         if level > 0 {
                             Button(action: {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    viewModel.unnestCommandFolder(node.fullPath)
+                                    viewModel.unnestFolder(node.fullPath, in: section)
                                 }
                             }) {
                                 Image(systemName: "arrow.uturn.backward")
                                     .font(DS.mono(8, .bold))
-                                    .foregroundColor(DS.ink)
+                                    .foregroundColor(DS.accent(folderColor))
                                     .padding(4)
-                                    .background(DS.card)
+                                    .background(DS.color(Color.white.opacity(0.1), DS.card))
                                     .cornerRadius(4)
                             }
                             .buttonStyle(.plain)
@@ -5827,28 +4692,28 @@ struct CommandFolderNodeView<CommandRow: View>: View {
                         
                         Button(action: {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                viewModel.moveCommandFolderUp(name: node.fullPath)
+                                viewModel.moveFolder(node.fullPath, by: -1, in: section)
                             }
                         }) {
                             Image(systemName: "chevron.up")
                                 .font(DS.mono(9, .bold))
                                 .foregroundColor(DS.ink)
                                 .padding(4)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.1), DS.card))
                                 .cornerRadius(4)
                         }
                         .buttonStyle(.plain)
                         
                         Button(action: {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                viewModel.moveCommandFolderDown(name: node.fullPath)
+                                viewModel.moveFolder(node.fullPath, by: 1, in: section)
                             }
                         }) {
                             Image(systemName: "chevron.down")
                                 .font(DS.mono(9, .bold))
                                 .foregroundColor(DS.ink)
                                 .padding(4)
-                                .background(DS.card)
+                                .background(DS.color(Color.white.opacity(0.1), DS.card))
                                 .cornerRadius(4)
                         }
                         .buttonStyle(.plain)
@@ -5857,24 +4722,24 @@ struct CommandFolderNodeView<CommandRow: View>: View {
             }
             .padding(.vertical, 4)
             .padding(.horizontal, 6)
-            .background(isDropTargeted ? DS.card : DS.paper)
+            .background(DS.color(Color.white.opacity(isDropTargeted ? 0.15 : 0.02), isDropTargeted ? DS.card : DS.paper))
             .cornerRadius(6)
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
-                    .stroke(isDropTargeted ? DS.ink : DS.border, lineWidth: 1.5)
+                    .stroke(DS.color(isDropTargeted ? Color.blue : Color.clear, isDropTargeted ? DS.ink : DS.border), lineWidth: 1.5)
             )
             .onDrag {
-                guard isCommandSortActive else { return NSItemProvider() }
+                guard isSortActive else { return NSItemProvider() }
                 return NSItemProvider(object: node.fullPath as NSString)
             }
             .onDrop(of: [.text], isTargeted: $isDropTargeted) { providers in
-                guard isCommandSortActive else { return false }
+                guard isSortActive else { return false }
                 for provider in providers {
                     _ = provider.loadObject(ofClass: String.self) { sourcePath, _ in
                         if let sourcePath = sourcePath, sourcePath != node.fullPath {
                             DispatchQueue.main.async {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    viewModel.nestCommandFolder(sourcePath: sourcePath, targetParentPath: node.fullPath)
+                                    viewModel.nestFolder(sourcePath, into: node.fullPath, in: section)
                                 }
                             }
                         }
@@ -5885,298 +4750,28 @@ struct CommandFolderNodeView<CommandRow: View>: View {
             
             if !isCollapsed {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(folderCmds) { cmd in
-                        commandRowBuilder(cmd)
+                    ForEach(items.filter { $0.folder == node.fullPath }) { item in
+                        rowBuilder(item)
                     }
                     
                     ForEach(node.subfolders) { childNode in
-                        CommandFolderNodeView(
+                        FolderNodeView(
                             viewModel: viewModel,
+                            section: section,
+                            items: items,
                             node: childNode,
                             level: level + 1,
                             collapsedFolders: $collapsedFolders,
-                            isCommandSortActive: isCommandSortActive,
-                            isCommandEditMode: isCommandEditMode,
+                            isSortActive: isSortActive,
+                            isEditMode: isEditMode,
                             onDeleteFolder: onDeleteFolder,
-                            commandRowBuilder: commandRowBuilder
+                            rowBuilder: rowBuilder
                         )
                     }
                 }
                 .padding(.leading, 12)
             }
         }
-    }
-
-    private func countTotalItems(_ n: FolderNode) -> Int {
-        let direct = viewModel.customCommands.filter { $0.folder == n.fullPath }.count
-        let sub = n.subfolders.reduce(0) { $0 + countTotalItems($1) }
-        return direct + sub
-    }
-}
-
-struct NoteFolderNodeView<NoteRow: View>: View {
-    @ObservedObject var viewModel: StorageViewModel
-    let node: FolderNode
-    let level: Int
-    @Binding var collapsedNotesFolders: Set<String>
-    let isNoteSortActive: Bool
-    var isNotesListEditMode: Bool = false
-    let onDeleteFolder: (String) -> Void
-    let noteRowBuilder: (QuickNote) -> NoteRow
-    
-    @State private var isDropTargeted = false
-
-    var body: some View {
-        let isCollapsed = collapsedNotesFolders.contains(node.fullPath)
-        let folderNotes = viewModel.quickNotes.filter { $0.folder == node.fullPath }
-        let totalCount = countTotalItems(node)
-
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        if isCollapsed {
-                            collapsedNotesFolders.remove(node.fullPath)
-                        } else {
-                            collapsedNotesFolders.insert(node.fullPath)
-                        }
-                    }
-                }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
-                            .font(DS.mono(9, .bold))
-                            .foregroundColor(DS.inkMuted)
-                        
-                        Image(systemName: "folder.fill")
-                            .font(DS.mono(11))
-                            .foregroundColor(DS.ink)
-                        
-                        Text(node.name)
-                            .font(DS.mono(11))
-                            .fontWeight(.bold)
-                            .foregroundColor(DS.inkMuted)
-                        
-                        Spacer()
-                        
-                        Text("\(totalCount)")
-                            .font(DS.mono(9, .semibold))
-                            .foregroundColor(DS.inkMuted)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(DS.card)
-                            .cornerRadius(4)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                
-                if isNotesListEditMode {
-                    Button(action: {
-                        onDeleteFolder(node.fullPath)
-                    }) {
-                        Image(systemName: "minus.circle.fill")
-                            .font(DS.mono(10))
-                            .foregroundColor(DS.ink)
-                    }
-                    .buttonStyle(.plain)
-                    .help("Delete folder '\(node.name)'")
-                }
-                
-                if isNoteSortActive {
-                    HStack(spacing: 2) {
-                        if level > 0 {
-                            Button(action: {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    viewModel.unnestNoteFolder(node.fullPath)
-                                }
-                            }) {
-                                Image(systemName: "arrow.uturn.backward")
-                                    .font(DS.mono(8, .bold))
-                                    .foregroundColor(DS.ink)
-                                    .padding(4)
-                                    .background(DS.card)
-                                    .cornerRadius(4)
-                            }
-                            .buttonStyle(.plain)
-                            .help("Move out of parent folder")
-                        }
-                        
-                        Button(action: {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                viewModel.moveNoteFolderUp(name: node.fullPath)
-                            }
-                        }) {
-                            Image(systemName: "chevron.up")
-                                .font(DS.mono(9, .bold))
-                                .foregroundColor(DS.ink)
-                                .padding(4)
-                                .background(DS.card)
-                                .cornerRadius(4)
-                        }
-                        .buttonStyle(.plain)
-                        
-                        Button(action: {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                viewModel.moveNoteFolderDown(name: node.fullPath)
-                            }
-                        }) {
-                            Image(systemName: "chevron.down")
-                                .font(DS.mono(9, .bold))
-                                .foregroundColor(DS.ink)
-                                .padding(4)
-                                .background(DS.card)
-                                .cornerRadius(4)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 6)
-            .background(isDropTargeted ? DS.card : DS.paper)
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(isDropTargeted ? DS.ink : DS.border, lineWidth: 1.5)
-            )
-            .onDrag {
-                guard isNoteSortActive else { return NSItemProvider() }
-                return NSItemProvider(object: node.fullPath as NSString)
-            }
-            .onDrop(of: [.text], isTargeted: $isDropTargeted) { providers in
-                guard isNoteSortActive else { return false }
-                for provider in providers {
-                    _ = provider.loadObject(ofClass: String.self) { sourcePath, _ in
-                        if let sourcePath = sourcePath, sourcePath != node.fullPath {
-                            DispatchQueue.main.async {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                    viewModel.nestNoteFolder(sourcePath: sourcePath, targetParentPath: node.fullPath)
-                                }
-                            }
-                        }
-                    }
-                }
-                return true
-            }
-            
-            if !isCollapsed {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(folderNotes) { note in
-                        noteRowBuilder(note)
-                    }
-                    
-                    ForEach(node.subfolders) { childNode in
-                        NoteFolderNodeView(
-                            viewModel: viewModel,
-                            node: childNode,
-                            level: level + 1,
-                            collapsedNotesFolders: $collapsedNotesFolders,
-                            isNoteSortActive: isNoteSortActive,
-                            isNotesListEditMode: isNotesListEditMode,
-                            onDeleteFolder: onDeleteFolder,
-                            noteRowBuilder: noteRowBuilder
-                        )
-                    }
-                }
-                .padding(.leading, 12)
-            }
-        }
-    }
-
-    private func countTotalItems(_ n: FolderNode) -> Int {
-        let direct = viewModel.quickNotes.filter { $0.folder == n.fullPath }.count
-        let sub = n.subfolders.reduce(0) { $0 + countTotalItems($1) }
-        return direct + sub
-    }
-}
-
-// MARK: - Native Chat Input TextView (Shift+Enter support & focus retention)
-
-struct MacChatInputTextView: NSViewRepresentable {
-    @Binding var text: String
-    @Binding var isFocused: Bool
-    var isDisabled: Bool
-    var isPopoverActive: Bool = false
-    var onCommit: () -> Void
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-
-    func makeNSView(context: Context) -> NSScrollView {
-        let scrollView = NSScrollView()
-        scrollView.drawsBackground = false
-        scrollView.borderType = .noBorder
-        scrollView.hasVerticalScroller = true
-        scrollView.hasHorizontalScroller = false
-        scrollView.autohidesScrollers = true
-
-        let textView = CommandTextView()
-        textView.delegate = context.coordinator
-        textView.drawsBackground = false
-        textView.isRichText = false
-        textView.font = DS.nsMono(11.5)
-        textView.textColor = DS.nsInk
-        textView.insertionPointColor = DS.nsInk
-        textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.isAutomaticDashSubstitutionEnabled = false
-        textView.textContainerInset = NSSize(width: 4, height: 7)
-        textView.textContainer?.lineFragmentPadding = 0
-        textView.onCommit = onCommit
-        textView.string = text
-
-        scrollView.documentView = textView
-        return scrollView
-    }
-
-    func updateNSView(_ nsView: NSScrollView, context: Context) {
-        guard let textView = nsView.documentView as? CommandTextView else { return }
-        
-        if textView.string != text {
-            textView.string = text
-        }
-        
-        textView.isEditable = !isDisabled
-        textView.onCommit = onCommit
-        textView.textColor = DS.nsInk
-        textView.insertionPointColor = DS.nsInk
-
-        if isFocused && !isDisabled && !isPopoverActive {
-            DispatchQueue.main.async {
-                if let window = textView.window, window.firstResponder != textView {
-                    window.makeFirstResponder(textView)
-                }
-            }
-        }
-    }
-
-    class Coordinator: NSObject, NSTextViewDelegate {
-        var parent: MacChatInputTextView
-
-        init(_ parent: MacChatInputTextView) {
-            self.parent = parent
-        }
-
-        func textDidChange(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else { return }
-            self.parent.text = textView.string
-        }
-    }
-}
-
-class CommandTextView: NSTextView {
-    var onCommit: (() -> Void)?
-
-    override func doCommand(by aSelector: Selector) {
-        if aSelector == #selector(insertNewline(_:)) {
-            if let event = NSApp.currentEvent, event.modifierFlags.contains(.shift) {
-                super.insertNewline(self)
-            } else {
-                onCommit?()
-            }
-            return
-        }
-        super.doCommand(by: aSelector)
     }
 }
 

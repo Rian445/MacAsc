@@ -295,11 +295,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     
     // UNUserNotificationCenterDelegate: show banner in foreground
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        if #available(macOS 11.0, *) {
-            completionHandler([.banner, .sound, .list])
-        } else {
-            completionHandler([.alert, .sound])
-        }
+        completionHandler([.banner, .sound, .list])
     }
     
     // UNUserNotificationCenterDelegate: user clicked the notification banner!

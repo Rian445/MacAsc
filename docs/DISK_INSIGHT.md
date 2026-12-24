@@ -73,7 +73,21 @@ Welcome to the **Disk Insight & Drive Storage** user guide for Mac ASC. This mod
 
 ---
 
+## 🌌 Antigravity Quota: Setup & How It Works
+
+**Setup**: The card appears when the Antigravity CLI (`agy`) is installed. Run `agy --version` in Terminal to check it, and `agy auth login` to sign in. Mac ASC never asks for your credentials.
+
+**When it updates**: at app launch, on a full refresh, and when you click `↻` beside the header. There is no background polling.
+
+**How it reads the quota**:
+1. Runs `agy --output-format json -p /usage`. The JSON output keeps full precision, while the text output rounds to whole percentages.
+2. Turns each limit's `remaining_fraction` into a percentage (`0.99833` → `99.83%`).
+3. Turns `reset_time` into a countdown (`Refreshes in 3h 54m`), or shows `Quota available` if the limit is full or has already reset.
+4. Falls back to reading the text output if the JSON has no quota groups.
+
+---
+
 ## 💡 Performance & Privacy Guarantee
 - Disk scans use native macOS file system APIs (`FileManager`).
 - Quota queries run on-demand via local CLI subprocess without background daemons or idle CPU/GPU consumption.
-- All calculations occur 100% locally on your machine with **zero network requests**.
+- Storage calculations occur 100% locally on your machine with **zero network requests**. Only the optional quota check goes online, through the `agy` CLI.

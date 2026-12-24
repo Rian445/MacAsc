@@ -23,17 +23,9 @@ enum AppTheme: String, CaseIterable, Identifiable {
         self == .whiteDotted ? .light : .dark
     }
 
-    var usesDarkAppearance: Bool {
-        self != .whiteDotted
-    }
-
     /// Original Glass theme uses system SF fonts; dotted themes use pixel + mono fonts.
     var usesPixelFonts: Bool {
         self != .glass
-    }
-
-    var usesGlassBackdrop: Bool {
-        self == .glass
     }
 }
 
@@ -84,9 +76,14 @@ enum DS {
         }
     }
 
-    private static func hasFont(_ name: String, size: CGFloat) -> Bool {
+    private static var fontAvailability: [String: Bool] = [:]
+
+    private static func hasFont(_ name: String) -> Bool {
+        if let known = fontAvailability[name] { return known }
         registerFonts()
-        return NSFont(name: name, size: size) != nil
+        let isAvailable = NSFont(name: name, size: 12) != nil
+        fontAvailability[name] = isAvailable
+        return isAvailable
     }
 
     /// Pixel display font — Silkscreen for dotted themes, system SF for Glass.
@@ -95,7 +92,7 @@ enum DS {
             return .system(size: size, weight: bold ? .bold : .semibold)
         }
         let name = bold ? "Silkscreen-Bold" : "Silkscreen-Regular"
-        if hasFont(name, size: size) {
+        if hasFont(name) {
             return .custom(name, fixedSize: size)
         }
         return .system(size: size, weight: bold ? .bold : .regular, design: .monospaced)
@@ -113,7 +110,7 @@ enum DS {
         case .medium: name = "JetBrainsMono-Medium"
         default: name = "JetBrainsMono-Regular"
         }
-        if hasFont(name, size: size) {
+        if hasFont(name) {
             return .custom(name, fixedSize: size)
         }
         return .system(size: size, weight: weight, design: .monospaced)
@@ -128,46 +125,42 @@ enum DS {
         return Color(.sRGB, red: r, green: g, blue: b, opacity: Double(alpha))
     }
 
-    private static var palette: DSPalette {
-        switch currentTheme {
-        case .whiteDotted:
-            return DSPalette(
-                paper: rgb(0xF5F4F0),
-                card: rgb(0xFAF9F6),
-                ink: rgb(0x10100F),
-                onInk: rgb(0xF5F4F0),
-                inkSecondary: rgb(0x2B2B29),
-                inkMuted: rgb(0x575753),
-                border: rgb(0xDCDAD3),
-                shadow: rgb(0x10100F, alpha: 0.18),
-                dot: rgb(0xDCDAD3)
-            )
-        case .blackDotted:
-            return DSPalette(
-                paper: rgb(0x111110),
-                card: rgb(0x191917),
-                ink: rgb(0xF2F1EC),
-                onInk: rgb(0x111110),
-                inkSecondary: rgb(0xC9C8C2),
-                inkMuted: rgb(0x93928B),
-                border: rgb(0x2C2C29),
-                shadow: rgb(0x000000, alpha: 0.45),
-                dot: rgb(0x2C2C29)
-            )
-        case .glass:
-            return DSPalette(
-                paper: Color.white.opacity(0.07),
-                card: Color.white.opacity(0.045),
-                ink: Color.white,
-                onInk: rgb(0x101014),
-                inkSecondary: Color.white.opacity(0.86),
-                inkMuted: Color.white.opacity(0.56),
-                border: Color.white.opacity(0.12),
-                shadow: Color.black.opacity(0.45),
-                dot: Color.clear
-            )
-        }
-    }
+    private static let palettes: [AppTheme: DSPalette] = [
+        .whiteDotted: DSPalette(
+            paper: rgb(0xF5F4F0),
+            card: rgb(0xFAF9F6),
+            ink: rgb(0x10100F),
+            onInk: rgb(0xF5F4F0),
+            inkSecondary: rgb(0x2B2B29),
+            inkMuted: rgb(0x575753),
+            border: rgb(0xDCDAD3),
+            shadow: rgb(0x10100F, alpha: 0.18),
+            dot: rgb(0xDCDAD3)
+        ),
+        .blackDotted: DSPalette(
+            paper: rgb(0x111110),
+            card: rgb(0x191917),
+            ink: rgb(0xF2F1EC),
+            onInk: rgb(0x111110),
+            inkSecondary: rgb(0xC9C8C2),
+            inkMuted: rgb(0x93928B),
+            border: rgb(0x2C2C29),
+            shadow: rgb(0x000000, alpha: 0.45),
+            dot: rgb(0x2C2C29)
+        ),
+        .glass: DSPalette(
+            paper: Color.white.opacity(0.07),
+            card: Color.white.opacity(0.045),
+            ink: Color.white,
+            onInk: rgb(0x101014),
+            inkSecondary: Color.white.opacity(0.86),
+            inkMuted: Color.white.opacity(0.56),
+            border: Color.white.opacity(0.12),
+            shadow: Color.black.opacity(0.45),
+            dot: Color.clear
+        )
+    ]
+    private static var palette: DSPalette { palettes[currentTheme]! }
 
     static var paper: Color { palette.paper }
     static var card: Color { palette.card }
@@ -197,22 +190,6 @@ enum DS {
         }
     }
 
-    static var nsInkMuted: NSColor {
-        switch currentTheme {
-        case .whiteDotted: return nsRGB(0x575753)
-        case .blackDotted: return nsRGB(0x93928B)
-        case .glass: return NSColor.white.withAlphaComponent(0.56)
-        }
-    }
-
-    static var nsPaper: NSColor {
-        switch currentTheme {
-        case .whiteDotted: return nsRGB(0xF5F4F0)
-        case .blackDotted: return nsRGB(0x111110)
-        case .glass: return NSColor.white.withAlphaComponent(0.07)
-        }
-    }
-
     static func nsMono(_ size: CGFloat, bold: Bool = false) -> NSFont {
         guard currentTheme.usesPixelFonts else {
             return NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
@@ -224,8 +201,23 @@ enum DS {
 
     // MARK: - Metrics
 
-    static let radius: CGFloat = 6
-    static let borderWidth: CGFloat = 1.5
+    static var radius: CGFloat { size(8, 6) }
+    static var borderWidth: CGFloat { size(1, 1.5) }
+
+    // MARK: - Glass or dotted styling
+
+    static var isGlass: Bool { currentTheme == .glass }
+
+    static func color(_ glass: Color, _ dotted: Color) -> Color { isGlass ? glass : dotted }
+    static func font(_ glass: Font, _ dotted: Font) -> Font { isGlass ? glass : dotted }
+    static func size(_ glass: CGFloat, _ dotted: CGFloat) -> CGFloat { isGlass ? glass : dotted }
+
+    /// A highlight color in Glass; the dotted themes are monochrome, so they use ink.
+    static func accent(_ glass: Color) -> Color { color(glass, ink) }
+    /// Text and icons on top of an accent-filled control.
+    static var onAccent: Color { color(.white, onInk) }
+    /// Secondary text.
+    static var muted: Color { color(.secondary, inkMuted) }
 }
 
 // MARK: - Reusable dot-matrix chrome
@@ -242,6 +234,21 @@ struct DSDashedRule: View {
             .stroke(color, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
         }
         .frame(height: 1)
+    }
+}
+
+/// Separator: a plain line in Glass, dashed in the dotted themes.
+struct DSRule: View {
+    var glassOpacity: Double = 1
+    var glassTint: Double = 0
+    var body: some View {
+        if DS.isGlass {
+            Divider()
+                .background(Color.white.opacity(glassTint))
+                .opacity(glassOpacity)
+        } else {
+            DSDashedRule()
+        }
     }
 }
 
@@ -269,47 +276,61 @@ struct DotGridBackground: View {
 }
 
 extension View {
-    /// Flat card: `bg-card`, 1.5px ink border, 6px radius.
-    func dsCard(_ radius: CGFloat = DS.radius, fill: Color = DS.card, border: Color = DS.border) -> some View {
-        self
-            .background(fill)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(border, lineWidth: DS.borderWidth)
-            )
+    /// Border drawn only in the dotted themes.
+    @ViewBuilder
+    func dottedOutline(radius: CGFloat, color: Color) -> some View {
+        if DS.isGlass {
+            self
+        } else {
+            overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(color, lineWidth: DS.borderWidth))
+        }
     }
 
-    /// Hard offset shadow used by the website's buttons/cards.
-    func dsHardShadow(_ offset: CGFloat = 3) -> some View {
-        self.shadow(color: DS.shadow, radius: 0, x: offset, y: offset)
+    @ViewBuilder
+    func dsMenuStyle() -> some View {
+        if DS.isGlass {
+            menuStyle(.button)
+        } else {
+            menuStyle(.borderlessButton)
+        }
+    }
+
+    /// Backdrop, shape and system colors of the main panel.
+    @ViewBuilder
+    func dsPanel(theme: AppTheme) -> some View {
+        if theme == .glass {
+            background(
+                ZStack {
+                    VisualEffectView(material: .hudWindow, blendingMode: .behindWindow)
+                    Color.black.opacity(0.45) // Reduce background transparency and light bleed
+                }
+                .cornerRadius(12)
+                .ignoresSafeArea()
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .colorScheme(.dark)
+        } else {
+            background(
+                ZStack {
+                    DS.paper
+                    DotGridBackground()
+                }
+                .ignoresSafeArea()
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .dottedOutline(radius: 6, color: DS.ink)
+            .tint(DS.ink)
+            .preferredColorScheme(theme.colorScheme)
+        }
     }
 }
 
-extension View {
-    /// Inverted primary button surface.
-    func dsPrimarySurface(_ radius: CGFloat = 5) -> some View {
-        self
-            .background(DS.ink)
-            .foregroundColor(DS.onInk)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(DS.ink, lineWidth: DS.borderWidth)
-            )
-    }
-}
-
-/// Root switcher: Glass theme renders the exact original pre-restyle UI;
-/// dotted themes render the dot-matrix UI.
+/// Rebuilds the UI when switching between Glass and the dotted themes, whose layouts differ.
 struct RootView: View {
     @ObservedObject var viewModel: StorageViewModel
 
     var body: some View {
-        if viewModel.appTheme == .glass {
-            LegacyDropdownView(viewModel: viewModel)
-        } else {
-            DropdownView(viewModel: viewModel)
-        }
+        DropdownView(viewModel: viewModel)
+            .id(viewModel.appTheme == .glass)
     }
 }

@@ -17,15 +17,9 @@ rm -rf "${APP_DIR}"
 mkdir -p "${MACOS_DIR}"
 mkdir -p "${RESOURCES_DIR}"
 
-# Sync app icon from Resources/MacASC_logo.png
-if [ -f "Resources/MacASC_logo.png" ]; then
-    cp "Resources/MacASC_logo.png" "app_icon.png" 2>/dev/null || true
-    cp "Resources/MacASC_logo.png" "${RESOURCES_DIR}/MacASC_logo.png" 2>/dev/null || true
-fi
-
-if [ -f "Resources/asc_menubaricon.png" ]; then
-    cp "Resources/asc_menubaricon.png" "${RESOURCES_DIR}/asc_menubaricon.png" 2>/dev/null || true
-fi
+# Logo shown in the About panel
+LOGO="Resources/MacASC_logo.png"
+cp "$LOGO" "${RESOURCES_DIR}/"
 
 # Copy customized App Logos
 cp Resources/icons8-walter-white.svg "${RESOURCES_DIR}/" 2>/dev/null || true
@@ -41,23 +35,17 @@ if [ -d "Resources/Fonts" ]; then
     cp Resources/Fonts/*.ttf "${RESOURCES_DIR}/Fonts/" 2>/dev/null || true
 fi
 
-# Compile custom application icon if app_icon.png exists
-if [ -f "app_icon.png" ]; then
-    echo "Converting app_icon.png into native macOS AppIcon.icns..."
+# Compile the application icon from the logo
+if [ -f "$LOGO" ]; then
+    echo "Converting ${LOGO} into native macOS AppIcon.icns..."
     ICON_SET_DIR="AppIcon.iconset"
     mkdir -p "$ICON_SET_DIR"
     
-    # Generate standard macOS icon set sizes using sips
-    sips -s format png -z 16 16     app_icon.png --out "${ICON_SET_DIR}/icon_16x16.png" > /dev/null 2>&1
-    sips -s format png -z 32 32     app_icon.png --out "${ICON_SET_DIR}/icon_16x16@2x.png" > /dev/null 2>&1
-    sips -s format png -z 32 32     app_icon.png --out "${ICON_SET_DIR}/icon_32x32.png" > /dev/null 2>&1
-    sips -s format png -z 64 64     app_icon.png --out "${ICON_SET_DIR}/icon_32x32@2x.png" > /dev/null 2>&1
-    sips -s format png -z 128 128   app_icon.png --out "${ICON_SET_DIR}/icon_128x128.png" > /dev/null 2>&1
-    sips -s format png -z 256 256   app_icon.png --out "${ICON_SET_DIR}/icon_128x128@2x.png" > /dev/null 2>&1
-    sips -s format png -z 256 256   app_icon.png --out "${ICON_SET_DIR}/icon_256x256.png" > /dev/null 2>&1
-    sips -s format png -z 512 512   app_icon.png --out "${ICON_SET_DIR}/icon_256x256@2x.png" > /dev/null 2>&1
-    sips -s format png -z 512 512   app_icon.png --out "${ICON_SET_DIR}/icon_512x512.png" > /dev/null 2>&1
-    sips -s format png -z 1024 1024 app_icon.png --out "${ICON_SET_DIR}/icon_512x512@2x.png" > /dev/null 2>&1
+    # Generate the standard macOS icon sizes, each with a 2x version
+    for SIZE in 16 32 128 256 512; do
+        sips -s format png -z $SIZE $SIZE "$LOGO" --out "${ICON_SET_DIR}/icon_${SIZE}x${SIZE}.png" > /dev/null 2>&1
+        sips -s format png -z $((SIZE * 2)) $((SIZE * 2)) "$LOGO" --out "${ICON_SET_DIR}/icon_${SIZE}x${SIZE}@2x.png" > /dev/null 2>&1
+    done
     
     # Compile iconset folder to single .icns file
     iconutil -c icns "$ICON_SET_DIR" -o "${RESOURCES_DIR}/AppIcon.icns"
@@ -66,7 +54,7 @@ if [ -f "app_icon.png" ]; then
     rm -rf "$ICON_SET_DIR"
     echo "AppIcon.icns compiled successfully."
 else
-    echo "Warning: app_icon.png not found. Building without custom icon."
+    echo "Warning: ${LOGO} not found. Building without custom icon."
 fi
 
 
@@ -81,7 +69,7 @@ echo "Using macOS SDK at: ${SDK_PATH}"
 
 # Compile all Swift files together from the Sources directory
 echo "Compiling Swift files..."
-swiftc -O \
+swiftc -O -whole-module-optimization \
   -sdk "${SDK_PATH}" \
   -target arm64-apple-macosx13.0 \
   Sources/*.swift \
@@ -103,11 +91,11 @@ cat <<EOF > "${CONTENTS_DIR}/Info.plist"
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>2.0.0</string>
+    <string>2.1.0</string>
     <key>CFBundleSignature</key>
     <string>????</string>
     <key>CFBundleVersion</key>
-    <string>2.0.0</string>
+    <string>2.1.0</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>

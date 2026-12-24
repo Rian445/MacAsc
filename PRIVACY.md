@@ -2,7 +2,7 @@
 
 Last Updated: August 22, 2026
 
-**Mac ASC** is designed with privacy and data security as core principles. The application operates as a native, lightweight macOS utility. We do not collect, store, transmit, or share any of your personal data, files, prompts, screen recordings, voice recordings, or usage analytics.
+**Mac ASC** is designed with privacy and data security as core principles. The application operates as a native, lightweight macOS utility. We do not collect, store, transmit, or share any of your personal data, files, screen recordings, voice recordings, or usage analytics.
 
 ---
 
@@ -39,25 +39,14 @@ The Screen Recorder module operates 100% locally with zero external network conn
 ---
 
 ## ⌨️ 5. Window-Scoped Keyboard Shortcuts & Privacy
-* **Local Window Scope Only**: Tab keyboard shortcuts (`⌘1..6` or custom reassignments) and fixed Settings shortcut (`⌘,`) use native AppKit local monitors (`NSEvent.addLocalMonitorForEvents`). Key presses are intercepted **strictly when the Mac ASC window is active and open**.
+* **Local Window Scope Only**: Tab keyboard shortcuts (defaults or custom reassignments) and fixed Settings shortcut (`⌘,`) use native AppKit local monitors (`NSEvent.addLocalMonitorForEvents`). Key presses are intercepted **strictly when the Mac ASC window is active and open**.
 * **Zero Global Keylogging**: The application cannot observe, capture, or log keystrokes typed in other applications, browsers, or password fields when Mac ASC is closed or unfocused.
 * **No Accessibility Permissions Needed**: Because event monitoring is strictly scoped to Mac ASC's own window, no system-level macOS Accessibility or Keylogger permissions are requested or required.d or required.
 
 ---
 
-## 🤖 5. External CLI AI Agents (`opencode`, `codex`, `antigravity`)
-Mac ASC supports integration with command-line agents (`opencode`, OpenAI `codex`, Google `antigravity` / `agy`) that you have installed on your Mac:
-* **Zero Credential / API Key Input Requirement**: Mac ASC **never** prompts for or collects API keys, passwords, or login credentials inside the application. Authentication is handled 100% directly inside your terminal environment by logging into the respective CLI tool (`opencode auth login`, `codex auth login`, `agy auth login`).
-* **User-Initiated Execution**: CLI agents are only executed when you explicitly select a CLI model from the chat dropdown and send a prompt.
-* **Local CLI Execution**: Mac ASC executes your locally installed CLI binaries (`/opt/homebrew/bin/opencode`, `codex`, `agy`) using standard background subprocess wrappers (`Process()`). The CLI tools use your existing local authentication tokens configured in your terminal environment.
-* **Server-Side Sessions**: Chat session IDs (`ses_...` or `--conversation`) are maintained by the respective CLI provider to preserve conversation context.
-* **Automatic Session Cleanup**: When you delete or clear a chat thread in Mac ASC, the application automatically issues a session removal request (`opencode session delete <sessionID>`) to clean up local and remote session references.
-
----
-
-## 🛡️ 6. AI System Action Permission Controls
-* **Safe Defaults**: Permission auto-approval flags (`--dangerously-skip-permissions` / `--dangerously-bypass-approvals-and-sandbox`) are **disabled by default**.
-* **Explicit Opt-In**: System action flags are only passed to CLI runners if you explicitly turn on the *"Allow AI System Actions"* toggle in Settings.
+## 🤖 6. Antigravity Quota (Optional)
+* If Google's Antigravity CLI (`agy`) is installed, Mac ASC runs it locally to show your remaining quota. The CLI contacts its own service using your existing login. Mac ASC never asks for or stores credentials.
 
 ---
 

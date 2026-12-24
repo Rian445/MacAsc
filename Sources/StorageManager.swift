@@ -14,11 +14,6 @@ struct DriveInfo: Identifiable, Equatable {
         return totalSpace - freeSpace
     }
     
-    var usedFraction: Double {
-        guard totalSpace > 0 else { return 0 }
-        return Double(usedSpace) / Double(totalSpace)
-    }
-    
     var formattedTotal: String {
         return totalSpace.formattedStorageSize()
     }
@@ -54,13 +49,7 @@ struct FileItem: Identifiable, Codable, Equatable {
         return size.formattedStorageSize()
     }
     
-    var truncatedPath: String {
-        let home = NSHomeDirectory()
-        if path.hasPrefix(home) {
-            return path.replacingOccurrences(of: home, with: "~")
-        }
-        return path
-    }
+    var truncatedPath: String { NSString(string: path).abbreviatingWithTildeInPath }
 }
 
 struct StorageBreakdown: Codable, Equatable {
@@ -70,10 +59,6 @@ struct StorageBreakdown: Codable, Equatable {
     var documentsSize: Int64 = 0
     var otherSize: Int64 = 0
     var topFiles: [FileItem] = []
-    
-    var totalCategorizedSize: Int64 {
-        return appsSize + developerSize + mediaSize + documentsSize + otherSize
-    }
 }
 
 struct PinnedFolder: Identifiable, Codable, Equatable {
@@ -86,23 +71,21 @@ struct PinnedFolder: Identifiable, Codable, Equatable {
         return size.formattedStorageSize()
     }
     
-    var truncatedPath: String {
-        let home = NSHomeDirectory()
-        if path.hasPrefix(home) {
-            return path.replacingOccurrences(of: home, with: "~")
-        }
-        return path
-    }
+    var truncatedPath: String { NSString(string: path).abbreviatingWithTildeInPath }
 }
 
 // MARK: - ByteCountFormatter Extension
 
 extension Int64 {
-    func formattedStorageSize() -> String {
+    private static let storageFormatter: ByteCountFormatter = {
         let formatter = ByteCountFormatter()
         formatter.allowedUnits = [.useGB, .useMB, .useKB, .useBytes]
         formatter.countStyle = .file
-        return formatter.string(fromByteCount: self)
+        return formatter
+    }()
+    
+    func formattedStorageSize() -> String {
+        Self.storageFormatter.string(fromByteCount: self)
     }
 }
 
@@ -176,81 +159,23 @@ class StorageManager {
         }.value
     }
     
-    /// Recursively scans Downloads, Documents, Desktop, and Developer data
+    /// Categorizes the files in Downloads, Documents and Desktop, and measures Xcode's developer data
     func scanFilesAndCategories() async -> StorageBreakdown {
         return await Task.detached(priority: .userInitiated) {
-            var breakdown = StorageBreakdown()
-            var allFiles: [FileItem] = []
-            
-            let homeDir = NSHomeDirectory()
-            let scanTargets = [
-                "\(homeDir)/Downloads",
-                "\(homeDir)/Documents",
-                "\(homeDir)/Desktop"
-            ]
-            
-            let fileManager = FileManager.default
-            let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
-            
-            // Folders to skip for speed and security
-            let skipFolders = ["node_modules", ".git", "Pods", "Carthage", ".build", "Library", "Applications"]
-            
-            for targetPath in scanTargets {
-                let targetURL = URL(fileURLWithPath: targetPath)
-                
-                guard let enumerator = fileManager.enumerator(
-                    at: targetURL,
-                    includingPropertiesForKeys: keys,
-                    options: [.skipsHiddenFiles, .skipsPackageDescendants]
-                ) else {
-                    continue
-                }
-                
-                while let fileURL = enumerator.nextObject() as? URL {
-                    // Performance optimization: skip heavy folders
-                    if skipFolders.contains(fileURL.lastPathComponent) {
-                        enumerator.skipDescendants()
-                        continue
-                    }
-                    
-                    do {
-                        let values = try fileURL.resourceValues(forKeys: Set(keys))
-                        
-                        guard values.isRegularFile == true else { continue }
-                        let size = Int64(values.fileSize ?? 0)
-                        guard size > 0 else { continue }
-                        
-                        let ext = fileURL.pathExtension.lowercased()
-                        let item = FileItem(name: fileURL.lastPathComponent, path: fileURL.path, size: size, fileExtension: ext)
-                        
-                        allFiles.append(item)
-                        
-                        // Classify sizes
-                        if self.isMedia(ext) {
-                            breakdown.mediaSize += size
-                        } else if self.isDocument(ext) {
-                            breakdown.documentsSize += size
-                        } else {
-                            breakdown.otherSize += size
-                        }
-                    } catch {
-                        // Skip unreadable files
-                    }
-                }
-            }
-            
-            // Add Developer Data (Xcode DerivedData and Archives)
-            let developerPath = "\(homeDir)/Library/Developer"
-            if fileManager.fileExists(atPath: developerPath) {
-                let devURL = URL(fileURLWithPath: developerPath)
-                breakdown.developerSize = self.getDirectorySize(at: devURL)
-            }
-            
-            // Sort to get top 5 largest files
-            allFiles.sort { $0.size > $1.size }
-            breakdown.topFiles = Array(allFiles.prefix(5))
-            
+            let home = URL(fileURLWithPath: NSHomeDirectory())
+            var breakdown = self.categorizeFiles(
+                in: ["Downloads", "Documents", "Desktop"].map(home.appendingPathComponent),
+                skipping: Self.heavyFolders.union(["Library", "Applications"])
+            )
+            breakdown.developerSize = self.getDirectorySize(at: home.appendingPathComponent("Library/Developer"))
             return breakdown
+        }.value
+    }
+    
+    /// Categorizes the apps and files on another volume (e.g. an external SSD)
+    func scanDriveBreakdown(at url: URL) async -> StorageBreakdown {
+        return await Task.detached(priority: .userInitiated) {
+            self.categorizeFiles(in: [url], skipping: Self.heavyFolders.union(["Library", "System", "Volumes"]), measuringApps: true)
         }.value
     }
     
@@ -261,126 +186,89 @@ class StorageManager {
         }.value
     }
     
-    // Calculates size of a folder (e.g. app bundle or developer cache)
+    // MARK: - Scanning
+    
+    /// Folders skipped everywhere for speed
+    private static let heavyFolders: Set<String> = ["node_modules", ".git", "Pods", "Carthage", ".build"]
+    private static let fileKeys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey]
+    
+    private static let mediaExtensions: Set<String> = [
+        "mp4", "mov", "avi", "mkv", "webm", "flv", "m4v",
+        "mp3", "wav", "aac", "flac", "m4a", "ogg",
+        "png", "jpg", "jpeg", "gif", "heic", "tiff", "webp", "svg",
+        "dmg", "iso", "zip", "tar", "gz", "rar", "7z" // Grouping archives under media/other
+    ]
+    private static let documentExtensions: Set<String> = [
+        "pdf", "txt", "pages", "key", "numbers", "doc", "docx",
+        "xls", "xlsx", "ppt", "pptx", "md", "rtf", "json", "csv",
+        "yaml", "xml", "html", "css", "js", "ts", "swift"
+    ]
+    
+    private func categorizeFiles(in folders: [URL], skipping skipped: Set<String>, measuringApps: Bool = false) -> StorageBreakdown {
+        var breakdown = StorageBreakdown()
+        for folder in folders {
+            visitItems(in: folder, skipping: skipped, options: [.skipsHiddenFiles, .skipsPackageDescendants]) { url, enumerator in
+                if measuringApps && url.pathExtension == "app" {
+                    breakdown.appsSize += self.getDirectorySize(at: url)
+                    enumerator.skipDescendants()
+                    return
+                }
+                guard let size = Self.fileSize(of: url), size > 0 else { return }
+                let fileExtension = url.pathExtension.lowercased()
+                if Self.mediaExtensions.contains(fileExtension) {
+                    breakdown.mediaSize += size
+                } else if Self.documentExtensions.contains(fileExtension) {
+                    breakdown.documentsSize += size
+                } else {
+                    breakdown.otherSize += size
+                }
+                
+                // Keep only the five largest files instead of collecting every file on the disk
+                if breakdown.topFiles.count < 5 || size > breakdown.topFiles[4].size {
+                    let file = FileItem(name: url.lastPathComponent, path: url.path, size: size, fileExtension: fileExtension)
+                    let index = breakdown.topFiles.firstIndex { $0.size < size } ?? breakdown.topFiles.count
+                    breakdown.topFiles.insert(file, at: index)
+                    if breakdown.topFiles.count > 5 { breakdown.topFiles.removeLast() }
+                }
+            }
+        }
+        return breakdown
+    }
+    
+    /// Total size of the files in a folder or app bundle
     private func getDirectorySize(at url: URL) -> Int64 {
         var size: Int64 = 0
-        let keys: [URLResourceKey] = [.fileSizeKey, .isRegularFileKey]
-        
-        let skipFolders = ["node_modules", ".git", "Pods", "Carthage", ".build"]
-        
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: keys,
-            options: [.skipsHiddenFiles]
-        ) else {
-            return 0
-        }
-        
-        while let fileURL = enumerator.nextObject() as? URL {
-            if skipFolders.contains(fileURL.lastPathComponent) {
-                enumerator.skipDescendants()
-                continue
-            }
-            
-            do {
-                let values = try fileURL.resourceValues(forKeys: Set(keys))
-                if values.isRegularFile == true {
-                    size += Int64(values.fileSize ?? 0)
-                }
-            } catch {
-                // Ignore files we can't read
-            }
+        visitItems(in: url, skipping: Self.heavyFolders, options: [.skipsHiddenFiles]) { item, _ in
+            size += Self.fileSize(of: item) ?? 0
         }
         return size
     }
     
-    private func isMedia(_ ext: String) -> Bool {
-        let mediaExtensions = [
-            "mp4", "mov", "avi", "mkv", "webm", "flv", "m4v",
-            "mp3", "wav", "aac", "flac", "m4a", "ogg",
-            "png", "jpg", "jpeg", "gif", "heic", "tiff", "webp", "svg",
-            "dmg", "iso", "zip", "tar", "gz", "rar", "7z" // Grouping archives under media/other
-        ]
-        return mediaExtensions.contains(ext)
+    private func visitItems(
+        in folder: URL,
+        skipping skipped: Set<String>,
+        options: FileManager.DirectoryEnumerationOptions,
+        visit: (URL, FileManager.DirectoryEnumerator) -> Void
+    ) {
+        guard let enumerator = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: Array(Self.fileKeys), options: options
+        ) else { return }
+        
+        // The pool frees each item right away; otherwise memory grows until the whole scan ends
+        while autoreleasepool(invoking: {
+            guard let url = enumerator.nextObject() as? URL else { return false }
+            if skipped.contains(url.lastPathComponent) {
+                enumerator.skipDescendants()
+            } else {
+                visit(url, enumerator)
+            }
+            return true
+        }) {}
     }
     
-    private func isDocument(_ ext: String) -> Bool {
-        let docExtensions = [
-            "pdf", "txt", "pages", "key", "numbers", "doc", "docx",
-            "xls", "xlsx", "ppt", "pptx", "md", "rtf", "json", "csv",
-            "yaml", "xml", "html", "css", "js", "ts", "swift"
-        ]
-        return docExtensions.contains(ext)
-    }
-    
-    /// Traverses the folder structure of a custom volume URL (e.g. external SSD)
-    /// to categorize Application bundles, Documents, Media, and other files.
-    func scanDriveBreakdown(at url: URL) async -> StorageBreakdown {
-        return await Task.detached(priority: .userInitiated) {
-            var breakdown = StorageBreakdown()
-            var allFiles: [FileItem] = []
-            var appsSize: Int64 = 0
-            
-            let fileManager = FileManager.default
-            let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
-            
-            // Standard directory exclusion filter to prevent deep scanning system or heavy files
-            let skipFolders = ["node_modules", ".git", "Pods", "Carthage", ".build", "Library", "System", "Volumes", ".DocumentRevisions-V100", ".Spotlight-V100", ".Trashes"]
-            
-            guard let enumerator = fileManager.enumerator(
-                at: url,
-                includingPropertiesForKeys: keys,
-                options: [.skipsHiddenFiles, .skipsPackageDescendants]
-            ) else {
-                return breakdown
-            }
-            
-            while let fileURL = enumerator.nextObject() as? URL {
-                // Performance skip
-                if skipFolders.contains(fileURL.lastPathComponent) {
-                    enumerator.skipDescendants()
-                    continue
-                }
-                
-                // If it is a package ending in .app, it's an application bundle
-                if fileURL.pathExtension == "app" {
-                    let appSize = self.getDirectorySize(at: fileURL)
-                    appsSize += appSize
-                    enumerator.skipDescendants() // Skip scanning files inside this package
-                    continue
-                }
-                
-                do {
-                    let values = try fileURL.resourceValues(forKeys: Set(keys))
-                    if values.isRegularFile == true {
-                        let size = Int64(values.fileSize ?? 0)
-                        guard size > 0 else { continue }
-                        
-                        let ext = fileURL.pathExtension.lowercased()
-                        let item = FileItem(name: fileURL.lastPathComponent, path: fileURL.path, size: size, fileExtension: ext)
-                        allFiles.append(item)
-                        
-                        // Classify sizes
-                        if self.isMedia(ext) {
-                            breakdown.mediaSize += size
-                        } else if self.isDocument(ext) {
-                            breakdown.documentsSize += size
-                        } else {
-                            breakdown.otherSize += size
-                        }
-                    }
-                } catch {
-                    // Skip unreadable files
-                }
-            }
-            
-            breakdown.appsSize = appsSize
-            
-            // Sort to get top 5 largest files on the external drive
-            allFiles.sort { $0.size > $1.size }
-            breakdown.topFiles = Array(allFiles.prefix(5))
-            
-            return breakdown
-        }.value
+    /// Size of a regular file, or nil for folders and unreadable items
+    private static func fileSize(of url: URL) -> Int64? {
+        guard let values = try? url.resourceValues(forKeys: fileKeys), values.isRegularFile == true else { return nil }
+        return Int64(values.fileSize ?? 0)
     }
 }
