@@ -274,6 +274,16 @@ struct DropdownView: View {
                     .frame(maxHeight: .infinity)
                     .background(Color.black.opacity(0.001))
                     .contentShape(Rectangle())
+                } else if tabToRender == 6 {
+                    // System Switches View
+                    ScrollView(.vertical, showsIndicators: false) {
+                        SystemPage(system: viewModel.system)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .background(Color.black.opacity(0.001))
+                    .contentShape(Rectangle())
                 } else {
                     // Fallback empty view if all tabs disabled
                     VStack(spacing: 12) {
@@ -560,7 +570,8 @@ struct DropdownView: View {
             1: AppTab(id: 1, title: "Custom Commands", icon: "terminal.fill", accentColor: DS.accent(.blue)),
             2: AppTab(id: 2, title: "Quick Note", icon: "note.text", accentColor: DS.accent(.yellow)),
             4: AppTab(id: 4, title: "Screen Recorder", icon: "record.circle", accentColor: DS.accent(.red)),
-            5: AppTab(id: 5, title: "Time Tracker", icon: "timer", accentColor: DS.accent(.orange))
+            5: AppTab(id: 5, title: "Time Tracker", icon: "timer", accentColor: DS.accent(.orange)),
+            6: AppTab(id: 6, title: "System", icon: "switch.2", accentColor: DS.accent(.green))
         ]
         
         var result: [AppTab] = []
@@ -571,6 +582,7 @@ struct DropdownView: View {
             else if id == 2 && viewModel.enableQuickNotes { result.append(tab) }
             else if id == 4 && viewModel.enableScreenRecorder { result.append(tab) }
             else if id == 5 && viewModel.enableTimeTracker { result.append(tab) }
+            else if id == 6 && viewModel.enableSystem { result.append(tab) }
         }
         return result
     }
@@ -590,6 +602,7 @@ struct DropdownView: View {
         case 2: return ("Quick Note", "note.text", DS.accent(.yellow))
         case 4: return ("Screen Recorder", "record.circle", DS.accent(.red))
         case 5: return ("Time Tracker", "timer", DS.accent(.orange))
+        case 6: return ("System", "switch.2", DS.accent(.green))
         default: return ("Tab", "square.fill", .white)
         }
     }
@@ -601,6 +614,7 @@ struct DropdownView: View {
         case 2: return viewModel.enableQuickNotes
         case 4: return viewModel.enableScreenRecorder
         case 5: return viewModel.enableTimeTracker
+        case 6: return viewModel.enableSystem
         default: return false
         }
     }
@@ -617,6 +631,8 @@ struct DropdownView: View {
             return Binding(get: { viewModel.enableScreenRecorder }, set: { viewModel.setTweak("TweakScreenRecorder", value: $0) })
         case 5:
             return Binding(get: { viewModel.enableTimeTracker }, set: { viewModel.setTweak("TweakTimeTracker", value: $0) })
+        case 6:
+            return Binding(get: { viewModel.enableSystem }, set: { viewModel.setTweak("TweakSystem", value: $0) })
         default:
             return .constant(true)
         }

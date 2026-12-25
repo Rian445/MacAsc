@@ -41,7 +41,7 @@ The Screen Recorder module operates 100% locally with zero external network conn
 ## ⌨️ 5. Window-Scoped Keyboard Shortcuts & Privacy
 * **Local Window Scope Only**: Tab keyboard shortcuts (defaults or custom reassignments) and fixed Settings shortcut (`⌘,`) use native AppKit local monitors (`NSEvent.addLocalMonitorForEvents`). Key presses are intercepted **strictly when the Mac ASC window is active and open**.
 * **Zero Global Keylogging**: The application cannot observe, capture, or log keystrokes typed in other applications, browsers, or password fields when Mac ASC is closed or unfocused.
-* **No Accessibility Permissions Needed**: Because event monitoring is strictly scoped to Mac ASC's own window, no system-level macOS Accessibility or Keylogger permissions are requested or required.d or required.
+* **Accessibility Permission (Optional)**: Shortcuts don't need it. Only *Hide menu bar icons* on macOS 27 asks for it, to read the positions of menu bar icons when you hide them. Mac ASC doesn't use it for anything else.
 
 ---
 

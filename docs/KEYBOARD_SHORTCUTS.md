@@ -18,6 +18,7 @@ Welcome to the **Tab Shortcuts & Gestures** user guide for Mac ASC. This module 
    - `⌘1`: Switches to **Disk Insight**
    - `⌘2`: Switches to **Custom Commands**
    - `⌘3`: Switches to **Quick Notes**
+   - `⌘4`: Switches to **System**
    - `⌘5`: Switches to **Screen Recorder**
    - `⌘6`: Switches to **Time Tracker**
    - `⌘,` (Command + Comma): Fixed standard macOS shortcut that opens/toggles **Settings** from any tab (and pressing a tab shortcut while in Settings automatically dismisses Settings and navigates to the target tab).
@@ -63,5 +64,5 @@ Welcome to the **Tab Shortcuts & Gestures** user guide for Mac ASC. This module 
 ---
 
 ## 💡 System Protection & Reset
-- Click **Reset Shortcuts** in Settings anytime to restore default `⌘1`, `⌘2`, `⌘3`, `⌘5`, `⌘6`.
+- Click **Reset Shortcuts** in Settings anytime to restore default `⌘1`, `⌘2`, `⌘3`, `⌘4`, `⌘5`, `⌘6`.
 - No global keylogger or accessibility permissions are requested or required.

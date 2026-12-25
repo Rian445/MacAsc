@@ -17,6 +17,7 @@ class StatusBarController: NSObject {
     private var viewModel: StorageViewModel
     private var cancellables = Set<AnyCancellable>()
     private var globalEventMonitor: Any?
+    var menuBarButton: NSStatusBarButton? { statusItem.button }
     private var lastResignKeyCloseTime: TimeInterval = 0
     
     init(viewModel: StorageViewModel) {
@@ -284,7 +285,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
                 self?.viewModel.checkAndNotifyUpcomingEvents()
             }
         }
-        statusBarController = StatusBarController(viewModel: viewModel)
+        let controller = StatusBarController(viewModel: viewModel)
+        statusBarController = controller
+        viewModel.system.restore { [weak controller] in controller?.menuBarButton }
+    }
+    
+    func applicationWillTerminate(_ notification: Notification) {
+        viewModel.system.shutDown()
     }
     
     /// Saves a running recording before quitting

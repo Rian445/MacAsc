@@ -11,12 +11,13 @@ struct RecordingOptions {
 }
 
 enum RecordingError: LocalizedError {
-    case screenAccess, microphoneAccess, noMicrophone, noDisplay
+    case screenAccess, microphoneAccess, microphoneMuted, noMicrophone, noDisplay
     
     var errorDescription: String? {
         switch self {
         case .screenAccess: return "Allow Mac ASC under Screen Recording in System Settings, then reopen the app."
         case .microphoneAccess: return "Allow Mac ASC under Microphone in System Settings, or turn the microphone off."
+        case .microphoneMuted: return "The microphone is muted on the System page. Unmute it there, or turn the microphone off here."
         case .noMicrophone: return "No microphone found. Connect one, or turn the microphone off."
         case .noDisplay: return "The screen to record was not found."
         }

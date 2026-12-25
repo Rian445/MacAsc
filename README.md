@@ -69,14 +69,21 @@ Mac ASC combines system storage management, custom shell automation, instant not
 - **Seamless Future ➔ Past Transition**: When a countdown passes its target date, it automatically transitions from `coming in` to `passed for` and counts up without stopping or freezing at zero.
 - **0% Idle CPU & RAM Guarantee**: The 1-second UI countdown ticker is strictly active **only** while the dropdown window is open and the Time Tracker tab is selected. Closing the window or switching tabs instantly destroys the timer.
 
-### ⌨️ 6. Customizable Tab Keyboard Shortcuts & Fixed Cmd+,
-- **Instant Tab Switching**: Switch between tabs (`⌘1` Disk Insight, `⌘2` Commands, `⌘3` Quick Notes, `⌘5` Screen Recorder, `⌘6` Time Tracker) when the Mac ASC panel is open.
+### 🎛️ 6. System Switches
+- **Hide Menu Bar Icons**: Hide the icons left of a divider, and click it to show them again.
+- **Keep Awake**: Keep the Mac and its screen from going to sleep.
+- **Show Hidden Files**: Show or hide hidden files in Finder.
+- **Mute Microphone**: Mute every microphone, and keep it muted even if an app turns it back up.
+- 📖 *Want to learn more? Read the complete [System Switches User Manual](docs/SYSTEM.md).*
+
+### ⌨️ 7. Customizable Tab Keyboard Shortcuts & Fixed Cmd+,
+- **Instant Tab Switching**: Switch between tabs (`⌘1` Disk Insight, `⌘2` Commands, `⌘3` Quick Notes, `⌘4` System, `⌘5` Screen Recorder, `⌘6` Time Tracker) when the Mac ASC panel is open.
 - **Fixed Standard macOS Settings Shortcut (`⌘,`)**: Pressing `Command + Comma` (`⌘,`) anywhere in the app instantly toggles the Settings panel. Pressing any tab shortcut while in Settings automatically dismisses Settings and navigates to your requested tab.
 - **Interactive Key Recorder**: Reassign shortcuts for any tab in Settings using a live key recorder badge.
 - **Local Window Security**: Key monitoring runs strictly while the window is active, guaranteeing zero keylogging or collisions when closed.
 - 📖 *Want to learn more? Read the complete [Keyboard Shortcuts User Manual](docs/KEYBOARD_SHORTCUTS.md) and [Privacy Policy](PRIVACY.md).*
 
-### ⚙️ 7. Settings, Tab Tweaks & Backup System
+### ⚙️ 8. Settings, Tab Tweaks & Backup System
 - **Dashboard Tweaks**: Reorder tabs and toggle components on or off.
 - **JSON Backup & Restore**: Export all notes, commands, sorting structures, time events (`SavedTimeEvents`), and preferences to a single JSON backup file.
 - 📖 *Want to learn more? Read the complete [Settings & Backup User Manual](docs/SETTINGS_AND_BACKUP.md).*
@@ -94,6 +101,7 @@ For complete step-by-step instructions, examples, and technical specifications, 
 | 📝 **Quick Notes** | Viewport virtualization, read-only mode & folder drag-and-drop sorting | [Read Manual](docs/QUICK_NOTES.md) |
 | 🎥 **Screen Recorder** | Configurable screen recording (resolution, mic audio, save path, window capture) | [Read Manual](docs/SCREEN_RECORDER.md) |
 | ⏳ **Time Tracker** | Future countdowns, past milestones, auto-phrased readouts & 0% idle CPU ticker | [Read Manual](docs/TIME_TRACKER.md) |
+| 🎛️ **System Switches** | Hide menu bar icons, keep awake, hidden files & microphone mute | [Read Manual](docs/SYSTEM.md) |
 | ⌨️ **Keyboard Shortcuts** | Configurable tab hotkeys, `⌘,` Settings shortcut & local window safety | [Read Manual](docs/KEYBOARD_SHORTCUTS.md) |
 | ⚙️ **Settings & Backup** | Tab reordering, component toggles & full JSON settings export/import | [Read Manual](docs/SETTINGS_AND_BACKUP.md) |
 | 🔒 **Privacy Policy** | Security guarantees, window-scoped key monitoring & ATS network rules | [Read Policy](PRIVACY.md) |
@@ -141,6 +149,7 @@ Mac storage Utility/
 │   ├── QUICK_NOTES.md               # Quick notes & virtualization guide
 │   ├── SCREEN_RECORDER.md           # Native screen recorder guide
 │   ├── TIME_TRACKER.md              # Time tracker & event countdowns guide
+│   ├── SYSTEM.md                    # System switches guide
 │   ├── KEYBOARD_SHORTCUTS.md        # Tab keyboard shortcuts guide
 │   └── SETTINGS_AND_BACKUP.md       # Settings & JSON backup guide
 ├── Sources/
@@ -151,6 +160,11 @@ Mac storage Utility/
 │   ├── NotesPage.swift              # Quick Notes page
 │   ├── RecorderPage.swift           # Screen Recorder page
 │   ├── TimeTrackerPage.swift        # Time Tracker page
+│   ├── SystemPage.swift             # System page
+│   ├── SystemControls.swift         # State of the system switches
+│   ├── MenuBarHider.swift           # Hiding menu bar icons
+│   ├── MicrophoneMuter.swift        # Muting microphones
+│   ├── HiddenFiles.swift            # Hidden files in Finder
 │   ├── SettingsPage.swift           # Settings & About page
 │   ├── FolderTree.swift             # Shared folder logic for commands & notes
 │   ├── Shell.swift                  # Command-line tools & Terminal scripts

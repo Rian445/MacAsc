@@ -15,7 +15,7 @@ Welcome to the **Settings & Backup System** user guide for Mac ASC. This module 
 ## 🔍 Key Capabilities
 
 1. **Dashboard Tweaks & Component Visibility**:
-   - Enable or disable dashboard components (*Disk Insight*, *Custom Commands*, *Quick Note*, *Screen Recorder*, *Time Tracker*) using simple toggle switches.
+   - Enable or disable dashboard components (*Disk Insight*, *Custom Commands*, *Quick Note*, *Screen Recorder*, *Time Tracker*, *System*) using simple toggle switches.
    - Hidden components are immediately removed from the top navigation bar to declutter your interface.
 
 2. **Manual Tab Reordering**:

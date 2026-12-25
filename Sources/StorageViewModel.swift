@@ -30,6 +30,8 @@ class StorageViewModel: ObservableObject {
     @Published var enableQuickNotes = true
     @Published var enableScreenRecorder = true
     @Published var enableTimeTracker = true
+    @Published var enableSystem = true
+    let system = SystemControls()
     @Published var isNotificationAuthorized: Bool = true
     @Published var tabOrder: [Int] = StorageViewModel.allTabIds
     @Published var timeEvents: [TimeEvent] = []
@@ -128,11 +130,12 @@ class StorageViewModel: ObservableObject {
         self.enableQuickNotes = UserDefaults.standard.object(forKey: "TweakQuickNote") as? Bool ?? true
         self.enableScreenRecorder = UserDefaults.standard.object(forKey: "TweakScreenRecorder") as? Bool ?? true
         self.enableTimeTracker = UserDefaults.standard.object(forKey: "TweakTimeTracker") as? Bool ?? true
+        self.enableSystem = UserDefaults.standard.object(forKey: "TweakSystem") as? Bool ?? true
     }
     
     /// IDs of the available tabs. 3 belonged to the removed AI chat; the other IDs keep their numbers
     /// because saved tab orders, shortcuts and backups refer to them.
-    nonisolated static let allTabIds = [0, 1, 2, 4, 5]
+    nonisolated static let allTabIds = [0, 1, 2, 4, 5, 6]
     
     /// Drops unknown tabs from a saved order and appends any that are missing
     nonisolated static func normalizedTabOrder(_ saved: [Int]) -> [Int] {
@@ -247,13 +250,18 @@ class StorageViewModel: ObservableObject {
                 let cmdModifier = NSEvent.ModifierFlags.command.rawValue
                 map[5] = TabShortcut(key: "6", modifiers: cmdModifier)
             }
+            if map[6] == nil {
+                // ⌘4 is free unless the user gave it to another tab
+                let shortcut = TabShortcut(key: "4", modifiers: NSEvent.ModifierFlags.command.rawValue)
+                map[6] = map.values.contains(shortcut) ? TabShortcut(key: "7", modifiers: shortcut.modifiers) : shortcut
+            }
             self.tabShortcuts = map
         } else {
             resetTabShortcutsToDefault()
         }
     }
     
-    /// Resets tab shortcuts to default (Cmd+1 for Disk, Cmd+2 for Commands, Cmd+3 for Notes, Cmd+5 for Recorder, Cmd+6 for Time Tracker)
+    /// Resets tab shortcuts to default (Cmd+1 for Disk, Cmd+2 for Commands, Cmd+3 for Notes, Cmd+5 for Recorder, Cmd+6 for Time Tracker, Cmd+4 for System)
     func resetTabShortcutsToDefault() {
         let cmdModifier = NSEvent.ModifierFlags.command.rawValue
         self.tabShortcuts = [
@@ -261,7 +269,8 @@ class StorageViewModel: ObservableObject {
             1: TabShortcut(key: "2", modifiers: cmdModifier),
             2: TabShortcut(key: "3", modifiers: cmdModifier),
             4: TabShortcut(key: "5", modifiers: cmdModifier),
-            5: TabShortcut(key: "6", modifiers: cmdModifier)
+            5: TabShortcut(key: "6", modifiers: cmdModifier),
+            6: TabShortcut(key: "4", modifiers: cmdModifier)
         ]
         saveTabShortcuts()
     }
@@ -1354,6 +1363,11 @@ class StorageViewModel: ObservableObject {
     
     func startScreenRecording() {
         guard recordingPhase == .idle else { return }
+        // A silent recording is only noticed when it's too late
+        guard !(screenRecordMicEnabled && system.isMicMuted) else {
+            recordingError = RecordingError.microphoneMuted
+            return
+        }
         recordingPhase = .starting
         recordingError = nil
         

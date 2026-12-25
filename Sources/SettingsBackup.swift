@@ -15,6 +15,7 @@ enum SettingsBackup {
         ("TweakQuickNote", .bool),
         ("TweakScreenRecorder", .bool),
         ("TweakTimeTracker", .bool),
+        ("TweakSystem", .bool),
         ("DashboardTabOrder", .ints),
         ("TabKeyboardShortcuts", .data),
         ("CustomCommandFolderOrder", .strings),

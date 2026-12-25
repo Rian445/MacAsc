@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### ✨ Added
 - **Themes**: Choose Glass, White Dots or Black Dots in Settings. White Dots is the default.
+- **System page**: Switches to hide menu bar icons, keep the Mac awake, show hidden files and mute every microphone.
 
 ### 🗑️ Removed
 - **Chat with AI**: Removed the tab, its CLI integrations (`opencode`, `codex`, `agy` chat) and its settings. The Antigravity Quota card in Disk Insight stays.
